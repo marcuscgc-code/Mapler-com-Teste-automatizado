@@ -29,54 +29,54 @@ export class AnalisadorSintatico {
     return null;
   }
 
-  // Substitua a sua função 'parse' atual por esta versão final
+  // Em sintatico.js, substitua sua função 'parse'
 parse(tokens) {
   this.tokens = tokens;
   this.index = 0;
-  const declaracoes = [];
+  const declaracoesVariaveis = [];
+  const declaracoesCorpo = [];
+  const declaracoesModulos = [];
 
   try {
-      // 1. Consome o cabeçalho "modulo nome" (opcional)
       if (this.isTokenTypeIgualA(TiposToken.TIPO_MODULO)) {
           this.consumirToken(TiposToken.IDENTIFICADOR, 'Esperado nome do módulo.');
       }
 
-      // 2. Consome o bloco "variaveis" (opcional)
       if (this.isTokenTypeIgualA(TiposToken.VARIAVEIS)) {
           while (!this.isFim() && !this.checar(TiposToken.INICIO)) {
-              declaracoes.push(this.declaracaoVariaveis());
+              declaracoesVariaveis.push(this.declaracaoVariaveis());
           }
       }
 
-      // 3. Exige "inicio"
-      this.consumirToken(TiposToken.INICIO, 'Esperado "inicio" após as declarações de variáveis.');
-
-      // 4. Consome o corpo do programa
+      this.consumirToken(TiposToken.INICIO, 'Esperado "inicio".');
       while (!this.isFim() && !this.checar(TiposToken.FIM)) {
-          const decl = this.declaracao();
-          if (decl !== null) declaracoes.push(decl);
+          declaracoesCorpo.push(this.declaracao());
       }
 
-      // 5. Exige "fim" e lida com as diferentes terminações
-      this.consumirToken(TiposToken.FIM, 'Esperado "fim" para encerrar o programa.');
-      
-      // ---- BLOCO CORRIGIDO ----
-      // Consome "modulo" se ele existir
-      this.isTokenTypeIgualA(TiposToken.TIPO_MODULO); 
-      
-      // Consome o ponto final OU o ponto e vírgula, se um deles existir
-      if (this.checar(TiposToken.PONTO)) {
-          this.avancar();
-      } else if (this.checar(TiposToken.PONTO_VIRGULA)) {
-          this.avancar();
-      }
-      // -------------------------
+      this.consumirToken(TiposToken.FIM, 'Esperado "fim".');
+      if (this.checar(TiposToken.PONTO)) this.avancar();
+      else if (this.checar(TiposToken.PONTO_VIRGULA)) this.avancar();
 
-      // Retorna a AST final
-      return new Decl.Modulo(1, { lexema: 'principal', linha: 1 }, new Decl.Bloco(1, declaracoes));
+      while (!this.isFim()) {
+          if (this.isTokenTypeIgualA(TiposToken.TIPO_MODULO)) {
+              declaracoesModulos.push(this.declaracaoModulo());
+          } else if (this.espiar().tipo === TiposToken.EOF) {
+              break; // Atingimos o fim do arquivo, o que é esperado.
+          } else {
+              throw this.erro(this.espiar(), "Código inesperado encontrado após o bloco 'inicio...fim'. Apenas declarações de 'modulo' são permitidas.");
+          }
+      }
+
+      // ... final da função parse
+const corpoPrincipal = declaracoesVariaveis.concat(declaracoesCorpo);
+// NOVO: Envolvemos o corpo principal em um Bloco, como o resto do sistema espera.
+const corpoComoBloco = new Decl.Bloco(1, corpoPrincipal);
+return new Decl.Programa(1, [], corpoComoBloco, declaracoesModulos, null);
 
   } catch (erro) {
-      this.eventosService.notificar('ERRO', erro.message);
+      if (this.eventosService) { // Adiciona verificação para o ambiente de teste
+          this.eventosService.notificar('ERRO', erro.message);
+      }
       return null;
   }
 }
@@ -678,20 +678,16 @@ paraDeclaracao() {
     }
   }
 
-  // Saber se o codigo em portugol está viavel, onde inicia e termina
-  // responsavel por reconhcer os blocos do tipo Nome...Fim modulo
-  // declaracaoModulo() {
-  //   this.consumirToken(TiposToken.TIPO_MODULO, 'Esperado "modulo"');
-  //   const nome = this.consumirToken(TiposToken.IDENTIFICADOR, 'Esperado nome do módulo');
-  //   const corpo = new Decl.Bloco(nome.linha, this.bloco());
-  
-  //   this.consumirToken(TiposToken.FIM, 'Esperado "fim modulo"');
-  //   this.consumirToken(TiposToken.TIPO_MODULO, 'Esperado "fim modulo"');
-  //   this.consumirToken(TiposToken.PONTO_VIRGULA, 'Esperado ";"');
-  
-  //   return new Decl.Modulo(nome.linha, nome, corpo);
-  // }
-  // usado quando voce chama um modullo pelo nome ex meuModulo
+ // Em sintatico.js
+declaracaoModulo() {
+  const nome = this.consumirToken(TiposToken.IDENTIFICADOR, 'Esperado nome do módulo.');
+  const corpo = this.bloco();
+  this.consumirToken(TiposToken.FIM, 'Esperado "fim" para fechar o módulo.');
+  this.consumirToken(TiposToken.TIPO_MODULO, 'Esperado "modulo" após "fim".');
+  this.isTokenTypeIgualA(TiposToken.PONTO_VIRGULA); // Opcional
+
+  return new Decl.Modulo(nome.linha, nome, new Decl.Bloco(nome.linha, corpo));
+}
   chamadaModulo(nome) {
     return new Decl.ChamadaModulo(nome.linha, nome);
   }

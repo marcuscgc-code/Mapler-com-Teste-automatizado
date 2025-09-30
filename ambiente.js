@@ -15,10 +15,19 @@ export class Ambiente {
     const nome = tokenNome.lexema;
     if (this.valores.has(nome)) {
       const tipoEsperado = this.tipos.get(nome);
+      
+      // --- NOVA LÓGICA DE EXCEÇÃO AQUI ---
+      // Caso especial: Permite que um objeto ModuloChamavel seja atribuído
+      // a uma variável que foi declarada como do tipo TIPO_MODULO.
+      if (tipoEsperado === 'TIPO_MODULO' && valor && typeof valor === 'object' && valor.constructor.name === 'ModuloChamavel') {
+        this.valores.set(nome, valor);
+        return valor;
+      }
+      // --- FIM DA NOVA LÓGICA ---
+
       const tipoDoValor = this._obterTipoDoValor(valor);
 
-      // Checagem de tipo (simplificada)
-      if (tipoEsperado === tipoDoValor || tipoEsperado === 'TIPO_REAL' && tipoDoValor === 'TIPO_INTEIRO') {
+      if (tipoEsperado === tipoDoValor || (tipoEsperado === 'TIPO_REAL' && tipoDoValor === 'TIPO_INTEIRO')) {
         this.valores.set(nome, valor);
         return valor;
       } else {

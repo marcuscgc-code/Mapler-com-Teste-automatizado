@@ -74,6 +74,40 @@ describe('AnalisadorSintatico', () => {
     // 'toEqual' é usado para comparar o conteúdo de arrays ou objetos.
     expect(variavelNode.dimensoes).toEqual([3, 2]);
   });
+// Em __tests__/sintatico.test.js
 
+it('deve parsear um programa com um módulo e separar corpo e módulos na AST', () => {
+  // Arrange
+  const codigo = `
+      variaveis
+          a: inteiro;
+          somar: modulo;
+      inicio
+          a <- 1;
+          somar;
+      fim.
+      modulo somar
+          escrever a;
+      fim modulo;
+  `;
+  const eventos = new EventosService();
+  const lexico = new AnalisadorLexico(eventos);
+  const sintatico = new AnalisadorSintatico(eventos);
+  
+  // Act
+  const tokens = lexico.scanTokens(codigo);
+  const ast = sintatico.parse(tokens);
+
+  // Assert
+  expect(ast).toBeDefined();
+  // O corpo principal deve ter 3 declarações (VarDeclaracoes, Expressao de atribuição, Expressao de chamada)
+ // Agora usamos .declaracoes por causa da Correção 1, e o número correto é 4.
+expect(ast.corpo.declaracoes.length).toBe(4);
+  // A AST deve ter encontrado 1 definição de módulo
+  expect(ast.modulos.length).toBe(1);
+  
+  const moduloNode = ast.modulos[0];
+  expect(moduloNode.nome.lexema).toBe('somar');
+});
 
 });

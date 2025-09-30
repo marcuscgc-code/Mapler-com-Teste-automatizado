@@ -283,4 +283,15 @@ visitarLer(no) {
         return no.valor.toString(); // Converte booleans e números para string
     }
 
+    //teste de modulo 
+    // Adicione este método ao TranspiladorJS.js e ao TranspiladorPython.js
+
+    visitarPrograma(no) {
+        // Visita primeiro o corpo principal
+        this.visitar(no.corpo);
+        // Depois, visita e traduz cada módulo encontrado
+        for (const modulo of no.modulos) {
+            this.visitar(modulo);
+        }
+    }
 }

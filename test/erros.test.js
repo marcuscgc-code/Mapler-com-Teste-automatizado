@@ -1,31 +1,38 @@
+// __tests__/erros.test.js (versão corrigida)
+
+import { jest } from '@jest/globals';
 import { AnalisadorLexico } from '../lexico.js';
 import { AnalisadorSintatico } from '../sintatico.js';
-import { EventosService } from '../eventosService.js'; 
+import { EventosService } from '../eventosService.js';
 
 describe('Analisador Sintático - Tratamento de Erros', () => {
 
-    it('deve lançar um erro para um ponto e vírgula ausente', () => {
+    it('deve retornar null e notificar um erro para um ponto e vírgula ausente', () => {
         // Arrange
         const codigoComErro = `
-        variaveis
-            a: inteiro
-        inicio
-            escrever a;
-        fim.
-    `;
+            variaveis
+                a: inteiro
+            inicio
+                escrever a;
+            fim.
+        `; 
+        
+        // Criamos um "espião" para o callback do serviço de eventos
+        const mockCallback = jest.fn();
+        const eventos = new EventosService(mockCallback);
+        const lexico = new AnalisadorLexico(eventos);
+        const sintatico = new AnalisadorSintatico(eventos);
 
-       // Crie uma instância do EventosService, mesmo que não a usemos diretamente no teste
-    const eventos = new EventosService();
-    const lexico = new AnalisadorLexico(eventos);
-    const sintatico = new AnalisadorSintatico(eventos);
-
-    // Act & Assert
-    const acao = () => {
+        // Act
         const tokens = lexico.scanTokens(codigoComErro);
-        sintatico.parse(tokens);
-    };
+        const ast = sintatico.parse(tokens); // Ação que deve resultar em erro
 
-    expect(acao).toThrow('Esperado ";" no final da declaracao.');
-});
-
+        // Assert
+        // 1. Verificamos se o parser retornou null, como esperado em caso de erro.
+        expect(ast).toBeNull();
+        
+        // 2. Verificamos se o serviço de eventos foi notificado com a mensagem correta.
+        expect(mockCallback).toHaveBeenCalled();
+        expect(mockCallback).toHaveBeenCalledWith('ERRO', 'Esperado ";" no final da declaracao.');
+    });
 });

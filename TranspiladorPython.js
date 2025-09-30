@@ -171,4 +171,16 @@ export class TranspiladorPython {
         if (typeof no.valor === 'boolean') return no.valor ? 'True' : 'False';
         return no.valor.toString();
     }
+
+    //teste de modulo
+    // Adicione este método ao TranspiladorJS.js e ao TranspiladorPython.js
+
+    visitarPrograma(no) {
+        // Visita primeiro o corpo principal
+        this.visitar(no.corpo);
+        // Depois, visita e traduz cada módulo encontrado
+        for (const modulo of no.modulos) {
+            this.visitar(modulo);
+        }
+    }
 }
