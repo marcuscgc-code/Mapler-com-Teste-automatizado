@@ -34,6 +34,8 @@ export class TranspiladorJavaScript {
             ['MAIS', '+'], ['MENOS', '-'],
             ['ASTERISCO', '*'], ['BARRA', '/'], ['RESTO', '%']
         ]);
+
+        this.tiposVariaveis = new Map();
     }
 
     transpilar(ast) {
@@ -86,21 +88,29 @@ export class TranspiladorJavaScript {
     
     // Exemplo para Decl.VarDeclaracoes (similar ao visitVarDeclaracoesDeclaracao)// Em TranspiladorJS.js, dentro da classe
 
-    visitarVarDeclaracoes(no) {
-        for (const variavel of no.variaveis) {
-            if (variavel.dimensoes && variavel.dimensoes.length > 0) {
-                // É um vetor/matriz
-                const tamanho = variavel.dimensoes[0]; // Pega a primeira dimensão para o Array()
-                this.escritor.adicionarLinha(`let ${variavel.nome.lexema} = new Array(${tamanho});`);
-                // Nota: Matrizes multidimensionais em JS exigem inicialização aninhada,
-                // que pode ser adicionada aqui se necessário.
+   // Em TranspiladorJS.js
+
+  // Em TranspiladorJS.js
+
+  visitarVarDeclaracoes(no) {
+    for (const variavel of no.variaveis) {
+        this.tiposVariaveis.set(variavel.nome.lexema, variavel.tipoDado.tipo);
+        if (variavel.dimensoes && variavel.dimensoes.length > 0) {
+            // Se tiver mais de uma dimensão, é uma matriz
+            if (variavel.dimensoes.length > 1) {
+                const linhas = variavel.dimensoes[0];
+                const colunas = variavel.dimensoes[1];
+                this.escritor.adicionarLinha(`let ${variavel.nome.lexema} = Array.from({ length: ${linhas} }, () => new Array(${colunas}));`);
             } else {
-                // É uma variável simples
-                this.escritor.adicionarLinha(`let ${variavel.nome.lexema};`);
+                // Senão, é um vetor simples
+                const tamanho = variavel.dimensoes[0];
+                this.escritor.adicionarLinha(`let ${variavel.nome.lexema} = new Array(${tamanho});`);
             }
+        } else {
+            this.escritor.adicionarLinha(`let ${variavel.nome.lexema};`);
         }
     }
-
+}
    // Adicione este método dentro da sua classe TranspiladorJavaScript
 
    visitarEscreva(no) {
@@ -282,7 +292,13 @@ visitarLer(no) {
         }
         return no.valor.toString(); // Converte booleans e números para string
     }
+// Em TranspiladorJS.js, dentro da classe
 
+visitarChamadaModulo(no) {
+    // Uma chamada de módulo em Portugol ('somar;') vira uma
+    // chamada de função em JavaScript ('somar();').
+    return `${no.nome.lexema}();`;
+}
     //teste de modulo 
     // Adicione este método ao TranspiladorJS.js e ao TranspiladorPython.js
 

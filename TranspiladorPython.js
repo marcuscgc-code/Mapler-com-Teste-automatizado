@@ -58,19 +58,27 @@ export class TranspiladorPython {
         }
     }
 
-    visitarVarDeclaracoes(no) {
-        for (const variavel of no.variaveis) {
-            // Guarda o tipo para uso futuro (no comando 'ler')
-            this.tiposVariaveis.set(variavel.nome.lexema, variavel.tipoDado.tipo);
+  // Em TranspiladorPython.js
 
-            if (variavel.dimensoes && variavel.dimensoes.length > 0) {
+  visitarVarDeclaracoes(no) {
+    for (const variavel of no.variaveis) {
+        this.tiposVariaveis.set(variavel.nome.lexema, variavel.tipoDado.tipo);
+        if (variavel.dimensoes && variavel.dimensoes.length > 0) {
+            // Se tiver mais de uma dimensão, é uma matriz
+            if (variavel.dimensoes.length > 1) {
+                const linhas = variavel.dimensoes[0];
+                const colunas = variavel.dimensoes[1];
+                this.escritor.adicionarLinha(`${variavel.nome.lexema} = [[None for _ in range(${colunas})] for _ in range(${linhas})]`);
+            } else {
+                // Senão, é um vetor simples
                 const tamanho = variavel.dimensoes[0];
                 this.escritor.adicionarLinha(`${variavel.nome.lexema} = [None] * ${tamanho}`);
-            } else {
-                this.escritor.adicionarLinha(`${variavel.nome.lexema} = None`);
             }
+        } else {
+            this.escritor.adicionarLinha(`${variavel.nome.lexema} = None`);
         }
     }
+}
 
     visitarExpressao(no) {
         const expressaoStr = this.visitar(no.expressao);
@@ -171,7 +179,13 @@ export class TranspiladorPython {
         if (typeof no.valor === 'boolean') return no.valor ? 'True' : 'False';
         return no.valor.toString();
     }
+// Em TranspiladorPython.js, dentro da classe
 
+visitarChamadaModulo(no) {
+    // Uma chamada de módulo em Portugol ('somar;') também vira uma
+    // chamada de função em Python ('somar()').
+    return `${no.nome.lexema}();`;
+}
     //teste de modulo
     // Adicione este método ao TranspiladorJS.js e ao TranspiladorPython.js
 

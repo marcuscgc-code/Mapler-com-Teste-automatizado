@@ -30,6 +30,12 @@ export class AnalisadorSintatico {
   }
 
   // Em sintatico.js, substitua sua função 'parse'
+
+  // Em sintatico.js, substitua a função 'parse' inteira por esta
+// Em sintatico.js, substitua a função 'parse' inteira por esta
+
+// Em sintatico.js, substitua a função 'parse' inteira por esta versão final
+
 parse(tokens) {
   this.tokens = tokens;
   this.index = 0;
@@ -38,43 +44,60 @@ parse(tokens) {
   const declaracoesModulos = [];
 
   try {
-      if (this.isTokenTypeIgualA(TiposToken.TIPO_MODULO)) {
-          this.consumirToken(TiposToken.IDENTIFICADOR, 'Esperado nome do módulo.');
+      // 1. Consome o cabeçalho "modulo nome" (opcional)
+      if (this.checar(TiposToken.TIPO_MODULO) && this.tokens[this.index + 1].tipo === TiposToken.IDENTIFICADOR) {
+          this.avancar(); // consome 'modulo'
+          this.avancar(); // consome 'nome'
       }
 
+      // 2. Consome o bloco "variaveis" (opcional)
       if (this.isTokenTypeIgualA(TiposToken.VARIAVEIS)) {
           while (!this.isFim() && !this.checar(TiposToken.INICIO)) {
               declaracoesVariaveis.push(this.declaracaoVariaveis());
           }
       }
 
+      // 3. Exige "inicio" e consome o corpo principal
       this.consumirToken(TiposToken.INICIO, 'Esperado "inicio".');
       while (!this.isFim() && !this.checar(TiposToken.FIM)) {
           declaracoesCorpo.push(this.declaracao());
       }
 
-      this.consumirToken(TiposToken.FIM, 'Esperado "fim".');
+      // 4. Exige "fim" e consome a terminação do bloco principal.
+      this.consumirToken(TiposToken.FIM, 'Esperado "fim" para encerrar o bloco principal.');
+      
+      // Esta é a lógica para 'fim modulo;', mas agora não entra em conflito.
+      if (this.checar(TiposToken.TIPO_MODULO) && this.tokens[this.index+1].tipo === TiposToken.PONTO_VIRGULA) {
+          this.avancar(); // consome 'modulo'
+      }
+      
       if (this.checar(TiposToken.PONTO)) this.avancar();
       else if (this.checar(TiposToken.PONTO_VIRGULA)) this.avancar();
+      
 
+      // 5. Procura por definições de módulo separadas até o fim do arquivo
       while (!this.isFim()) {
-          if (this.isTokenTypeIgualA(TiposToken.TIPO_MODULO)) {
+          if (this.checar(TiposToken.TIPO_MODULO)) {
+              this.avancar(); // Consome o 'modulo' que inicia a definição
               declaracoesModulos.push(this.declaracaoModulo());
           } else if (this.espiar().tipo === TiposToken.EOF) {
-              break; // Atingimos o fim do arquivo, o que é esperado.
+              break; 
           } else {
-              throw this.erro(this.espiar(), "Código inesperado encontrado após o bloco 'inicio...fim'. Apenas declarações de 'modulo' são permitidas.");
+              // Ignora espaços em branco ou quebras de linha extras no final do arquivo
+              if (this.espiar().tipo === '\n' || this.espiar().tipo === ' ') {
+                  this.avancar();
+                  continue;
+              }
+              throw this.erro(this.espiar(), "Código inesperado encontrado após o bloco principal. Apenas definições de 'modulo' são permitidas.");
           }
       }
 
-      // ... final da função parse
-const corpoPrincipal = declaracoesVariaveis.concat(declaracoesCorpo);
-// NOVO: Envolvemos o corpo principal em um Bloco, como o resto do sistema espera.
-const corpoComoBloco = new Decl.Bloco(1, corpoPrincipal);
-return new Decl.Programa(1, [], corpoComoBloco, declaracoesModulos, null);
+      const corpoPrincipal = declaracoesVariaveis.concat(declaracoesCorpo);
+      const corpoComoBloco = new Decl.Bloco(1, corpoPrincipal);
+      return new Decl.Programa(1, [], corpoComoBloco, declaracoesModulos, null);
 
   } catch (erro) {
-      if (this.eventosService) { // Adiciona verificação para o ambiente de teste
+      if (this.eventosService) {
           this.eventosService.notificar('ERRO', erro.message);
       }
       return null;
