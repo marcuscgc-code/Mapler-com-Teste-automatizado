@@ -326,7 +326,6 @@ declaracaoVariaveis() {
 
 declaracao() {
     try {
-      console.log('Analisando token:', this.espiar());
       if (this.isTokenTypeIgualA(TiposToken.SE)) return this.seDeclaracao();
       if (this.isTokenTypeIgualA(TiposToken.PARA)) return this.paraDeclaracao();
       if (this.isTokenTypeIgualA(TiposToken.ENQUANTO)) return this.enquantoDeclaracao();
@@ -413,7 +412,6 @@ declaracao() {
   
   atribuicao() {
     const expr = this.ou();
-    console.log("Expr no início de atribuição:", expr);
   
     if (this.isTokenTypeIgualA(TiposToken.ATRIBUICAO)) {
       const operador = this.anterior();
@@ -532,7 +530,6 @@ declaracao() {
   primario() {
     if (this.isTokenTypeIgualA(TiposToken.IDENTIFICADOR)) {
       const nome = this.anterior();
-      console.log("Reconheceu variavel:", nome.lexema);
     
       // Verifica se é uma variável com índice (array)
       if (this.isTokenTypeIgualA(TiposToken.ESQ_COLCHETE)) {

@@ -6,6 +6,7 @@ import { EventosService } from './eventosService.js';
 import { Interpretador } from './analisador/Interpretador.js';
 import { TranspiladorJavaScript } from './TranspiladorJS.js';
 import { TranspiladorPython } from './TranspiladorPython.js';
+import { TranspiladorC } from './TranspiladorC.js';
 
 window.astGerado = null;
 window.interpretadorAtual = null;
@@ -139,6 +140,36 @@ document.getElementById('transpilarPythonBtn').addEventListener('click', () => {
   } catch (e) {
     // Se um erro acontecer, ele será exibido na tela!
     painelSaidaPython.textContent = `Erro durante a transpilação para Python:\n${e.message}`;
+    console.error(e); // Também mostra o erro completo no console
+  }
+});
+
+document.getElementById('transpilarCBtn').addEventListener('click', () => {
+  console.log("===== Botão Transpilar C FOI CLICADO! =====");
+  const painelSaidaC = document.getElementById('saidaCodigoC');
+  painelSaidaC.textContent = ''; // Limpa a saída anterior
+
+  if (!window.astGerado) {
+    alert('AST não gerada! Primeiro clique em Interpretar.');
+    console.log("AST não encontrada. Abortando transpilação para C.");
+    return;
+  }
+
+  try {
+    console.log("Iniciando a transpilação para C...");
+    const transpilador = new TranspiladorC();
+    const codigoC = transpilador.transpilar(window.astGerado);
+
+    if (codigoC) {
+      painelSaidaC.textContent = codigoC;
+      console.log("Transpilação para C concluída com sucesso.");
+    } else {
+      painelSaidaC.textContent = "Transpilação para C resultou em código vazio. Verifique o console.";
+      console.log("Transpilação para C retornou nulo ou vazio.");
+    }
+  } catch (e) {
+    // Se um erro acontecer, ele será exibido na tela!
+    painelSaidaC.textContent = `Erro durante a transpilação para C:\n${e.message}`;
     console.error(e); // Também mostra o erro completo no console
   }
 });
