@@ -184,8 +184,7 @@ anterior() {
 }
 
 avancar() {
-  console.log(`[Parser] Consumindo: ${this.anterior()?.tipo} ('${this.anterior()?.lexema}'), Próximo será: ${this.espiar().tipo} ('${this.espiar().lexema}')`);
-
+  // Removido log excessivo para limpar saída dos testes
   if (!this.isFim()) this.index++;
   return this.anterior();
 }
@@ -212,6 +211,10 @@ checar(tipo) {
 
   erro(token, mensagem) {
     console.error(`[Linha ${token.linha}] Erro de sintaxe: ${mensagem}`);
+    // Notifica o evento de erro em vez de lançar exceção
+    if (this.eventosService) {
+      this.eventosService.notificar('ERRO', mensagem);
+    }
     throw new Error(mensagem); // Força quebra da execução
   }
   //novo cerebro auxiliar
@@ -390,16 +393,16 @@ declaracao() {
   
   expressaoDeclaracao() {
     const expressao = this.expressao();
-    this.consumirToken(TiposToken.PONTO_VIRGULA, 'Esperado ";"');
-  
-    // Se for só um identificador, pode ser chamada de módulo
+    this.consumirToken(TiposToken.PONTO_VIRGULA, '...');
+
     if (expressao.tipo === 'Variavel') {
-      return new Decl.ChamadaModulo(expressao.linha, expressao.nome);
+        const chamadaNode = new Decl.ChamadaModulo(expressao.linha, expressao.nome);
+        // O passo crucial: a chamada do módulo é ENVOLVIDA por um nó de Expressao
+        return new Decl.Expressao(chamadaNode.linha, chamadaNode);
     }
-  
-    // Se for atribuição, ou expressão binária, ou qualquer outra, retorna normal
+
     return new Decl.Expressao(expressao.linha, expressao);
-  }
+}
   
 //   ---------------------------------------
 // EXPRESSOES ATRIBUIR, SOMAR, OU

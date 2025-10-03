@@ -1,26 +1,17 @@
-// Arquivo: TranspiladorJS.js
+// Arquivo: TranspiladorJS.js (Versão Limpa e Refatorada)
 
-// Esta classe auxiliar é como o "Escritor.java", ajuda a montar o texto final.
 class EscritorDeCodigo {
     constructor() {
         this.codigo = '';
         this.nivelIndentacao = 0;
     }
-    adicionar(texto) {
-        this.codigo += texto;
-    }
-    adicionarLinha(texto) {
-        this.codigo += ' '.repeat(this.nivelIndentacao * 2) + texto + '\n';
-    }
-    indentar() {
-        this.nivelIndentacao++;
-    }
-    removerIndentacao() {
-        this.nivelIndentacao--;
-    }
-    getResultado() {
-        return this.codigo;
-    }
+    reset() { this.codigo = ''; this.nivelIndentacao = 0; return this; }
+    adicionar(texto) { this.codigo += texto; return this; }
+    adicionarLinha(texto) { this.codigo += '  '.repeat(this.nivelIndentacao) + texto + '\n'; return this; }
+    addQuebraLinha() { this.codigo += '\n'; return this; }
+    indentar() { this.nivelIndentacao++; return this; }
+    removerIndentacao() { if (this.nivelIndentacao > 0) { this.nivelIndentacao--; } return this; }
+    getResultado() { return this.codigo; }
 }
 
 export class TranspiladorJavaScript {
@@ -34,11 +25,11 @@ export class TranspiladorJavaScript {
             ['MAIS', '+'], ['MENOS', '-'],
             ['ASTERISCO', '*'], ['BARRA', '/'], ['RESTO', '%']
         ]);
-
         this.tiposVariaveis = new Map();
     }
 
     transpilar(ast) {
+        this.escritor.reset();
         try {
             this.visitar(ast);
             return this.escritor.getResultado();
@@ -48,11 +39,8 @@ export class TranspiladorJavaScript {
         }
     }
 
-    // O método 'visitar' principal, que delega para o método específico do nó.
     visitar(no) {
         if (!no) return '';
-        // O nome do método é construído dinamicamente: visitar + tipo do nó
-        // Ex: para um nó com tipo 'Se', ele chama 'this.visitarSe(no)'
         const nomeMetodo = `visitar${no.tipo}`;
         if (this[nomeMetodo]) {
             return this[nomeMetodo](no);
@@ -61,131 +49,65 @@ export class TranspiladorJavaScript {
         }
     }
 
-    // --- MÉTODOS DE VISITAÇÃO (Um para cada tipo de nó da AST) ---
-    // A implementação desses métodos é a "mágica" da transpilação.
+    // --- MÉTODOS DE VISITAÇÃO: ESTRUTURA DO PROGRAMA ---
 
-    // Exemplo para Decl.Modulo (similar ao visitProgramaDeclaracao)
-    visitarModulo(no) {
+    visitarPrograma(no) {
         this.visitar(no.corpo);
+        for (const modulo of no.modulos) {
+            this.visitar(modulo);
+        }
     }
-    
-    // Exemplo para Decl.Bloco
+
+    visitarModulo(no) {
+        this.escritor.addQuebraLinha().adicionarLinha(`function ${no.nome.lexema}() {`);
+        this.escritor.indentar();
+        this.visitar(no.corpo);
+        this.escritor.removerIndentacao();
+        this.escritor.adicionarLinha(`}`);
+    }
+
     visitarBloco(no) {
+        if (no.declaracoes.length === 0) return;
         for (const declaracao of no.declaracoes) {
-            this.visitar(declaracao);
-        }
-    }
-    // Adicione este método dentro da sua classe TranspiladorJavaScript
-
-    visitarEscreva(no) {
-        // Pega a lista de coisas a serem escritas (no.expressoes é um array)
-        // e visita cada uma delas para convertê-las em string JS.
-        const args = no.expressoes.map(expr => this.visitar(expr)).join(', ');
-
-        // Usa o escritor para adicionar a linha do console.log ao resultado final.
-        this.escritor.adicionarLinha(`console.log(${args});`);
-    }
-    
-    // Exemplo para Decl.VarDeclaracoes (similar ao visitVarDeclaracoesDeclaracao)// Em TranspiladorJS.js, dentro da classe
-
-   // Em TranspiladorJS.js
-
-  // Em TranspiladorJS.js
-
-  visitarVarDeclaracoes(no) {
-    for (const variavel of no.variaveis) {
-        this.tiposVariaveis.set(variavel.nome.lexema, variavel.tipoDado.tipo);
-        if (variavel.dimensoes && variavel.dimensoes.length > 0) {
-            // Se tiver mais de uma dimensão, é uma matriz
-            if (variavel.dimensoes.length > 1) {
-                const linhas = variavel.dimensoes[0];
-                const colunas = variavel.dimensoes[1];
-                this.escritor.adicionarLinha(`let ${variavel.nome.lexema} = Array.from({ length: ${linhas} }, () => new Array(${colunas}));`);
-            } else {
-                // Senão, é um vetor simples
-                const tamanho = variavel.dimensoes[0];
-                this.escritor.adicionarLinha(`let ${variavel.nome.lexema} = new Array(${tamanho});`);
+            if (declaracao) {
+                this.visitar(declaracao);
             }
-        } else {
-            this.escritor.adicionarLinha(`let ${variavel.nome.lexema};`);
         }
     }
-}
-   // Adicione este método dentro da sua classe TranspiladorJavaScript
-
-   visitarEscreva(no) {
-    // Pega a lista de coisas a serem escritas (no.expressoes é um array)
-    // e visita cada uma delas para convertê-las em string JS.
-    const args = no.expressoes.map(expr => this.visitar(expr)).join(', ');
-
-    // Usa o escritor para adicionar a linha do console.log ao resultado final.
-    this.escritor.adicionarLinha(`console.log(${args});`);
-}
     
-    // Exemplo para Expr.Atribuicao
-    visitarAtribuicao(no) {
-        const valor = this.visitar(no.valor);
-        // Retorna a string da atribuição, que será usada por um nó pai (Expressao)
-        return `${no.nome.lexema} = ${valor}`;
-    }
+    // --- MÉTODOS DE VISITAÇÃO: DECLARAÇÕES ---
 
-    // Exemplo para Decl.Expressao
+    visitarVarDeclaracoes(no) {
+        for (const variavel of no.variaveis) {
+            this.tiposVariaveis.set(variavel.nome.lexema, variavel.tipoDado.tipo);
+            if (variavel.dimensoes && variavel.dimensoes.length > 0) {
+                if (variavel.dimensoes.length > 1) {
+                    const linhas = variavel.dimensoes[0];
+                    const colunas = variavel.dimensoes[1];
+                    this.escritor.adicionarLinha(`let ${variavel.nome.lexema} = Array.from({ length: ${linhas} }, () => new Array(${colunas}));`);
+                } else {
+                    const tamanho = variavel.dimensoes[0];
+                    this.escritor.adicionarLinha(`let ${variavel.nome.lexema} = new Array(${tamanho});`);
+                }
+            } else {
+                this.escritor.adicionarLinha(`let ${variavel.nome.lexema};`);
+            }
+        }
+    }
+    
     visitarExpressao(no) {
         const expressaoStr = this.visitar(no.expressao);
         this.escritor.adicionarLinha(`${expressaoStr};`);
     }
 
-    // Exemplo para Expr.Literal (similar ao visitLiteralExpressao)
-    visitarLiteral(no) {
-        if (typeof no.valor === 'string') {
-            return `"${no.valor}"`; // Coloca aspas em strings
-        }
-        return no.valor;
+    visitarEscreva(no) {
+        const args = no.expressoes.map(expr => this.visitar(expr)).join(', ');
+        this.escritor.adicionarLinha(`console.log(${args});`);
     }
 
-    // Exemplo para Expr.Variavel
-    visitarVariavel(no) {
-        return no.nome.lexema;
-    }
-
-    // ... E assim por diante, você precisará criar um método para cada nó:
-    // visitarSe(no), visitarPara(no), visitarEnquanto(no), visitarBinario(no), etc.
-
-    // Métodos de conversão de expressões
-    visitarBinario(no) {
-        const esquerda = this.visitar(no.esquerda);
-        const operador = this.operadores.get(no.operador.tipo) || '???';
-        const direita = this.visitar(no.direita);
-        return `(${esquerda} ${operador} ${direita})`;
-    }
-
-    // Em TranspiladorJS.js, dentro da classe
-
-visitarLer(no) {
-    const nomeVariavel = no.variavel.lexema;
-    // Opcional: Adicionar a mensagem que o Elias usou.
-    // Precisaríamos modificar a AST para incluir essa mensagem, mas por agora,
-    // um prompt simples funciona.
-    this.escritor.adicionarLinha(`${nomeVariavel} = prompt("Digite um valor:");`);
-}
-
-    visitarLogico(no) {
-        // A lógica é a mesma do Binario, mas podemos separar por clareza.
-        const esquerda = this.visitar(no.esquerda);
-        const operador = this.operadores.get(no.operador.tipo) || '???';
-        const direita = this.visitar(no.direita);
-        return `(${esquerda} ${operador} ${direita})`;
-    }
-
-    visitarUnario(no) {
-        const operador = this.operadores.get(no.operador.tipo) || '???';
-        const direita = this.visitar(no.direita);
-        return `${operador}${direita}`;
-    }
-
-    visitarExpParentizada(no) {
-        const expressao = this.visitar(no.grupo.expressao);
-        return `(${expressao})`;
+    visitarLer(no) {
+        const nomeVariavel = no.variavel.lexema;
+        this.escritor.adicionarLinha(`${nomeVariavel} = prompt("Digite um valor:");`);
     }
 
     visitarSe(no) {
@@ -194,14 +116,12 @@ visitarLer(no) {
         this.escritor.indentar();
         this.visitar(no.entao);
         this.escritor.removerIndentacao();
-
         if (no.senao) {
             this.escritor.adicionarLinha(`} else {`);
             this.escritor.indentar();
             this.visitar(no.senao);
             this.escritor.removerIndentacao();
         }
-        
         this.escritor.adicionarLinha(`}`);
     }
 
@@ -215,10 +135,9 @@ visitarLer(no) {
     }
 
     visitarPara(no) {
-        const inicializacao = this.visitar(no.inicializacao).replace(';', ''); // Remove o ';' extra
+        const inicializacao = this.visitar(no.inicializacao);
         const condicao = this.visitar(no.condicao);
-        const incremento = this.visitar(no.incremento).replace(';', ''); // Remove o ';' extra
-
+        const incremento = this.visitar(no.incremento);
         this.escritor.adicionarLinha(`for (${inicializacao}; ${condicao}; ${incremento}) {`);
         this.escritor.indentar();
         this.visitar(no.corpo);
@@ -226,20 +145,20 @@ visitarLer(no) {
         this.escritor.adicionarLinha(`}`);
     }
 
-
-    //Novos metodos de conversao PARTE 2 teste
     visitarRepita(no) {
         this.escritor.adicionarLinha(`do {`);
         this.escritor.indentar();
         this.visitar(no.corpo);
         this.escritor.removerIndentacao();
-        // A condição do 'repita..ate' é o oposto do 'do..while'
         const condicao = this.visitar(no.condicao);
         this.escritor.adicionarLinha(`} while (!(${condicao}));`);
     }
-    
-    // --- MÉTODOS DE VISITAÇÃO PARA EXPRESSÕES ---
-    // (Estes métodos retornam strings)
+
+    // --- MÉTODOS DE VISITAÇÃO: EXPRESSÕES ---
+
+    visitarChamadaModulo(no) {
+        return `${no.nome.lexema}()`;
+    }
 
     visitarAtribuicao(no) {
         const valor = this.visitar(no.valor);
@@ -288,26 +207,8 @@ visitarLer(no) {
 
     visitarLiteral(no) {
         if (typeof no.valor === 'string') {
-            return `"${no.valor}"`; // Adiciona aspas em strings
+            return `"${no.valor}"`;
         }
-        return no.valor.toString(); // Converte booleans e números para string
-    }
-// Em TranspiladorJS.js, dentro da classe
-
-visitarChamadaModulo(no) {
-    // Uma chamada de módulo em Portugol ('somar;') vira uma
-    // chamada de função em JavaScript ('somar();').
-    return `${no.nome.lexema}();`;
-}
-    //teste de modulo 
-    // Adicione este método ao TranspiladorJS.js e ao TranspiladorPython.js
-
-    visitarPrograma(no) {
-        // Visita primeiro o corpo principal
-        this.visitar(no.corpo);
-        // Depois, visita e traduz cada módulo encontrado
-        for (const modulo of no.modulos) {
-            this.visitar(modulo);
-        }
+        return no.valor.toString();
     }
 }

@@ -56,8 +56,7 @@ export class AnalisadorLexico {
     }
 
     this.tokens.push(new Token(TiposToken.EOF, '', null, this.linha));
-    console.log("--Lista completa de TOKENS gerado pelo LEXICO--")
-    console.table(this.tokens.map(t => ({ tipo: t.tipo, lexema: t.lexema, literal: t.literal, linha: t.linha })));
+    // Logs removidos para limpar saída dos testes
     return this.tokens;
   }
 
