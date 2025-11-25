@@ -135,6 +135,14 @@ export class Modulo {
   }
 }
 
+export class Retorne {
+  constructor(linha, valor) {
+    this.tipo = 'Retorne';
+    this.linha = linha;
+    this.valor = valor; // Será uma Expressão ou null
+  }
+}
+
 export class ChamadaModulo {
   constructor(linha, nome) {
     this.tipo = 'ChamadaModulo';
@@ -142,6 +150,8 @@ export class ChamadaModulo {
     this.nome = nome;
   }
 }
+
+
 
 // ✅ Exporte tudo junto, garantindo que 'Ler' só aparece uma vez.
 export const Decl = {
@@ -153,6 +163,7 @@ export const Decl = {
   AtribuicaoArray,
   Escreva,
   Ler,
+  Retorne,
   Expressao,
   Bloco,
   Se,
@@ -162,3 +173,4 @@ export const Decl = {
   Modulo,
   ChamadaModulo
 };
+

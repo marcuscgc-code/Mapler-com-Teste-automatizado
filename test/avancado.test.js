@@ -61,6 +61,8 @@ describe('Testes Avançados do Interpretador', () => {
                 somar;
             fim.
             modulo somar
+            //25/11/2025
+            inicio
                 escrever a+b;
             fim modulo;
         `;
@@ -78,11 +80,13 @@ describe('Testes Avançados do Interpretador', () => {
                 verificar_idade;
             fim.
             modulo verificar_idade
+            //25/11/2025
+            inicio
                 escrever "Qual sua idade?";
                 ler idade;
                 se idade >= 18 entao
                     escrever "Maior de idade";
-                else
+                senao
                     escrever "Menor de idade";
                 fim se;
             fim modulo;

@@ -11,8 +11,18 @@ class ModuloChamavel {
     }
 
     async chamar(interpretador) {
-        // Quando o módulo é chamado, o interpretador executa o corpo (bloco) do módulo
-        await interpretador.executarBloco(this.declaracao.corpo, interpretador.ambiente);
+        try {
+            // Tenta executar o corpo da função normalmente
+            await interpretador.executarBloco(this.declaracao.corpo, interpretador.ambiente);
+        } catch (erro) {
+            // Se for o nosso "erro" de retorno, pegamos o valor e devolvemos suavemente
+            if (erro.tipo === 'RETORNO_FUNCAO') {
+                return erro.valor;
+            }
+            // Se for um erro de verdade (bug), repassamos pra frente
+            throw erro;
+        }
+        return null; // Se a função acabar sem 'retorne', devolve nulo
     }
 }
 
@@ -59,9 +69,12 @@ export class Interpretador {
           }
 
       } catch (erro) {
-          this.erro(erro.message);
+        if(erro.tipo === 'RETORNO_FUNCAO') {
+          return;
       }
+      this.erro(erro.message || erro);
   }
+}
     async executarBloco(bloco, ambiente) {
         for (const declaracao of bloco.declaracoes) {
             await this.executarDeclaracao(declaracao);
@@ -150,7 +163,7 @@ export class Interpretador {
     async visitarModulo(declaracao) {
         const modulo = new ModuloChamavel(declaracao);
         // ATRIBUI a definição do módulo à variável já declarada.
-        this.ambiente.atribuir(declaracao.nome, modulo);
+       this.ambiente.definir(declaracao.nome.lexema, 'TIPO_MODULO', modulo);
     }
 
     async visitarChamadaModulo(declaracao) {
@@ -256,4 +269,16 @@ export class Interpretador {
         }
         throw new Error(mensagem);
     }
+
+    // Adicione isso junto com os outros métodos visitar...
+
+async visitarRetorne(declaracao) {
+    let valor = null;
+    if (declaracao.valor) {
+        valor = this.avaliarExpressao(declaracao.valor);
+    }
+    
+    // O "Pulo do Gato": Lançamos um objeto especial para interromper o fluxo
+    throw { tipo: 'RETORNO_FUNCAO', valor: valor };
+}
 }

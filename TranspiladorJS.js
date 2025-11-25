@@ -205,6 +205,11 @@ export class TranspiladorJavaScript {
         return `${no.nome.lexema}[${indices}]`;
     }
 
+    visitarRetorne(no) {
+    const valor = no.valor ? this.visitar(no.valor) : '';
+    this.escritor.adicionarLinha(`return ${valor};`);
+}
+
     visitarLiteral(no) {
         if (typeof no.valor === 'string') {
             return `"${no.valor}"`;
@@ -212,3 +217,4 @@ export class TranspiladorJavaScript {
         return no.valor.toString();
     }
 }
+

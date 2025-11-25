@@ -190,6 +190,10 @@ export class TranspiladorC {
         return `${nomeVariavel} = ${valor}`;
     }
     
+    visitarRetorne(no) {
+    const valor = no.valor ? this.visitar(no.valor) : '';
+    this.escritor.adicionarLinha(`return ${valor};`);
+}
     // --- O restante dos métodos são copiados do TranspiladorJS e funcionam para C ---
 
     visitarSe(no) {

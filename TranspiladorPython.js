@@ -196,6 +196,10 @@ export class TranspiladorPython {
         return `${no.nome.lexema}[${indices}]`;
     }
     
+    visitarRetorne(no) {
+    const valor = no.valor ? this.visitar(no.valor) : '';
+    this.escritor.adicionarLinha(`return ${valor}`);
+}
     visitarLiteral(no) {
         if (typeof no.valor === 'string') return `"${no.valor}"`;
         if (typeof no.valor === 'boolean') return no.valor ? 'True' : 'False';

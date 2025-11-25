@@ -326,12 +326,19 @@ declaracaoVariaveis() {
 
 declaracao() {
     try {
+      //24/11/2025
+      const tokenAtual = this.espiar();
+      console.log("Token atual:", tokenAtual.tipo, tokenAtual.lexema);
+      console.log("É RETORNE?", tokenAtual.tipo === TiposToken.RETORNE);
+
+
       if (this.isTokenTypeIgualA(TiposToken.SE)) return this.seDeclaracao();
       if (this.isTokenTypeIgualA(TiposToken.PARA)) return this.paraDeclaracao();
       if (this.isTokenTypeIgualA(TiposToken.ENQUANTO)) return this.enquantoDeclaracao();
       if (this.isTokenTypeIgualA(TiposToken.REPITA)) return this.repitaDeclaracao();
       if (this.isTokenTypeIgualA(TiposToken.ESCREVER)) return this.escreverDeclaracao();
       if (this.isTokenTypeIgualA(TiposToken.LER)) return this.lerDeclaracao();
+      if (this.isTokenTypeIgualA(TiposToken.RETORNE)) return this.retorneDeclaracao();
        if (this.isTokenTypeIgualA(TiposToken.TIPO_MODULO)) return this.declaracaoModulo();
   
       return this.expressaoDeclaracao();
@@ -389,6 +396,23 @@ declaracao() {
     this.consumirToken(TiposToken.PONTO_VIRGULA, "Esperado ';' apos o nome da variavel no comando 'ler'.");
     return new Decl.Ler(linha, variavel);
   }
+
+// sintatico.js - Novo método
+
+retorneDeclaracao() {
+    const palavraChave = this.anterior(); // Pega o token 'retorne' para saber a linha
+    let valor = null;
+
+    // Se o próximo token NÃO for um ponto e vírgula, significa que temos um valor para retornar.
+    if (!this.checar(TiposToken.PONTO_VIRGULA)) {
+        valor = this.expressao();
+    }
+
+    this.consumirToken(TiposToken.PONTO_VIRGULA, "Esperado ';' apos o valor de retorno.");
+    
+    return new Decl.Retorne(palavraChave.linha, valor);
+}
+
   
   expressaoDeclaracao() {
     const expressao = this.expressao();
@@ -704,11 +728,14 @@ paraDeclaracao() {
  // Em sintatico.js
 declaracaoModulo() {
   const nome = this.consumirToken(TiposToken.IDENTIFICADOR, 'Esperado nome do módulo.');
+  //25/11/2025
+  this.consumirToken(TiposToken.INICIO, 'Esperado "inicio" na definição do módulo.');
   const corpo = this.bloco();
   this.consumirToken(TiposToken.FIM, 'Esperado "fim" para fechar o módulo.');
   this.consumirToken(TiposToken.TIPO_MODULO, 'Esperado "modulo" após "fim".');
   this.isTokenTypeIgualA(TiposToken.PONTO_VIRGULA); // Opcional
-
+//25/11/2025
+//  return new Decl.Modulo(nome.linha, nome, [], new Decl.Bloco(nome.linha, corpo));
   return new Decl.Modulo(nome.linha, nome, new Decl.Bloco(nome.linha, corpo));
 }
   chamadaModulo(nome) {

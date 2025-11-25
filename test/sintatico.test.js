@@ -87,6 +87,8 @@ it('deve parsear um programa com um módulo e separar corpo e módulos na AST', 
           somar;
       fim.
       modulo somar
+    //25/11/2025
+    inicio
           escrever a;
       fim modulo;
   `;
