@@ -1,0 +1,63 @@
+variaveis
+    x, y: inteiro;
+inicio
+    x <- 10;
+    y <- x * 2 + 5;
+    escrever x, " ", y;
+fim.
+
+
+variaveis
+    x: inteiro;
+inicio
+    x <- 5;
+    se x > 3 entao
+        escrever "maior";
+    senao
+        escrever "menor ou igual";
+    fim se;
+fim.
+
+
+variaveis
+    i: inteiro;
+inicio
+    i <- 1;
+    enquanto i <= 3 faca
+        escrever i;
+        i <- i + 1;
+    fim enquanto;
+fim.
+
+
+variaveis
+    i: inteiro;
+inicio
+    para i de 1 ate 3 faca
+        escrever i;
+    fim para;
+fim.
+
+
+
+variaveis
+    v: vetor[3] de inteiro;
+inicio
+    v[1] <- 10;
+    v[2] <- 20;
+    v[3] <- 30;
+    escrever v[1], " ", v[2], " ", v[3];
+fim.
+
+
+variaveis
+    m: vetor[2,3] de inteiro;
+inicio
+    m[1,1] <- 1;
+    m[1,2] <- 2;
+    m[1,3] <- 3;
+    m[2,1] <- 4;
+    m[2,2] <- 5;
+    m[2,3] <- 6;
+    escrever m[2,3];
+fim.

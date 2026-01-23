@@ -8,370 +8,224 @@ export class AnalisadorSintatico {
     this.tokens = [];
     this.index = 0;
   }
-  // O Parse que vai gerar a AST arvore completa -- incluir variaveis, corpo e fim
- 
-// Substitua a função 'parse' antiga por esta.
-// Ela simplesmente chama a lógica correta que você já escreveu.
 
-  declaracaoDeNivelSuperior() {
-    if (this.checar(TiposToken.VARIAVEIS)) {
-      this.avancar();
-      return this.declaracaoVariaveis();
-    }
-    if (this.checar(TiposToken.TIPO_MODULO)) {
-      return this.declaracao();
-    }
-    if (this.checar(TiposToken.INICIO)) {
-      return this.declaracao();
-    }
-    // Se chegou aqui, algo está fora de ordem.
-    this.avancar(); // Evita loop infinito
-    return null;
-  }
+  // ==========================================================
+  // 1. MÉTODO PRINCIPAL: PARSE (ESTRUTURA RÍGIDA DO MAPLER JAVA)
+  // Ordem: Variaveis -> Inicio -> Corpo -> Fim -> Modulos
+  // ==========================================================
+  parse(tokens) {
+    this.tokens = tokens;
+    this.index = 0;
 
-  // Em sintatico.js, substitua sua função 'parse'
+    const variaveis = [];
+    const corpo = [];
+    const modulos = [];
+    let fimNode = null;
 
-  // Em sintatico.js, substitua a função 'parse' inteira por esta
-// Em sintatico.js, substitua a função 'parse' inteira por esta
-
-// Em sintatico.js, substitua a função 'parse' inteira por esta versão final
-
-parse(tokens) {
-  this.tokens = tokens;
-  this.index = 0;
-  const declaracoesVariaveis = [];
-  const declaracoesCorpo = [];
-  const declaracoesModulos = [];
-
-  try {
-      // 1. Consome o cabeçalho "modulo nome" (opcional)
-      if (this.checar(TiposToken.TIPO_MODULO) && this.tokens[this.index + 1].tipo === TiposToken.IDENTIFICADOR) {
-          this.avancar(); // consome 'modulo'
-          this.avancar(); // consome 'nome'
+    try {
+      // 1. SEÇÃO DE VARIÁVEIS (Global - Opcional)
+      if (this.checar(TiposToken.VARIAVEIS)) {
+        this.avancar(); // Consome 'variaveis'
+        
+        // Enquanto não encontrar 'inicio', continua lendo declarações
+        while (!this.isFim() && !this.checar(TiposToken.INICIO)) {
+          // Usa a sua lógica de declaração de variáveis (vetores/matrizes)
+          const decl = this.declaracaoVariaveis(); 
+          if (decl) variaveis.push(decl); 
+        }
       }
 
-      // 2. Consome o bloco "variaveis" (opcional)
-      if (this.isTokenTypeIgualA(TiposToken.VARIAVEIS)) {
-          while (!this.isFim() && !this.checar(TiposToken.INICIO)) {
-              declaracoesVariaveis.push(this.declaracaoVariaveis());
-          }
-      }
+      // 2. SEÇÃO INICIO (Obrigatória)
+      this.consumirToken(TiposToken.INICIO, "Esperado 'inicio' após declaração de variáveis.");
 
-      // 3. Exige "inicio" e consome o corpo principal
-      this.consumirToken(TiposToken.INICIO, 'Esperado "inicio".');
+      // 3. CORPO DO PROGRAMA
+      // Lê declarações até encontrar 'fim'
       while (!this.isFim() && !this.checar(TiposToken.FIM)) {
-          declaracoesCorpo.push(this.declaracao());
+        const decl = this.declaracao();
+        if (decl) corpo.push(decl);
       }
 
-      // 4. Exige "fim" e consome a terminação do bloco principal.
-      this.consumirToken(TiposToken.FIM, 'Esperado "fim" para encerrar o bloco principal.');
+      // 4. FIM DO PROGRAMA (Obrigatório)
+      const tokenFim = this.consumirToken(TiposToken.FIM, "Esperado 'fim' ao final do bloco principal.");
       
-      // Esta é a lógica para 'fim modulo;', mas agora não entra em conflito.
-      if (this.checar(TiposToken.TIPO_MODULO) && this.tokens[this.index+1].tipo === TiposToken.PONTO_VIRGULA) {
-          this.avancar(); // consome 'modulo'
+      // Consome ponto final opcional (compatibilidade com Pascal/Mapler)
+      if (this.checar(TiposToken.PONTO)) {
+          this.avancar(); 
+      } else if (this.checar(TiposToken.PONTO_VIRGULA)) {
+          // Algumas versões antigas usavam ; no final
+          this.avancar();
       }
       
-      if (this.checar(TiposToken.PONTO)) this.avancar();
-      else if (this.checar(TiposToken.PONTO_VIRGULA)) this.avancar();
-      
+      fimNode = new Decl.Fim(tokenFim.linha, tokenFim);
 
-      // 5. Procura por definições de módulo separadas até o fim do arquivo
+      // 5. MÓDULOS (Apenas após o fim do programa principal)
       while (!this.isFim()) {
-          if (this.checar(TiposToken.TIPO_MODULO)) {
-              this.avancar(); // Consome o 'modulo' que inicia a definição
-              declaracoesModulos.push(this.declaracaoModulo());
-          } else if (this.espiar().tipo === TiposToken.EOF) {
-              break; 
-          } else {
-              // Ignora espaços em branco ou quebras de linha extras no final do arquivo
-              if (this.espiar().tipo === '\n' || this.espiar().tipo === ' ') {
-                  this.avancar();
-                  continue;
-              }
-              throw this.erro(this.espiar(), "Código inesperado encontrado após o bloco principal. Apenas definições de 'modulo' são permitidas.");
-          }
+        if (this.checar(TiposToken.TIPO_MODULO)) {
+            // Se encontrar 'modulo', processa a definição
+            modulos.push(this.declaracaoModulo());
+        } else {
+            // Se encontrar lixo (que não seja EOF), é erro.
+            if (this.espiar().tipo === TiposToken.EOF) break;
+            
+            // Ignora quebras de linha/espaços residuais se o tokenizer gerar tokens vazios
+            // Mas se for token real, é erro de sintaxe.
+             this.erro(this.espiar(), "Código inesperado após o 'fim'. Apenas definições de 'modulo' são permitidas aqui.");
+        }
       }
 
-      const corpoPrincipal = declaracoesVariaveis.concat(declaracoesCorpo);
-      const corpoComoBloco = new Decl.Bloco(1, corpoPrincipal);
-      return new Decl.Programa(1, [], corpoComoBloco, declaracoesModulos, null);
+      // Retorna a AST completa
+      return new Decl.Programa(0, variaveis, corpo, modulos, fimNode);
 
-  } catch (erro) {
+    } catch (erro) {
+      // Se ocorrer erro fatal, notifica e retorna null
       if (this.eventosService) {
-          this.eventosService.notificar('ERRO', erro.message);
+         // O erro já foi notificado dentro do método this.erro(), 
+         // aqui só garantimos o retorno seguro.
       }
       return null;
-  }
-}
-//23/06
-parseModulo() {
-  const nome = this.consumirToken(TiposToken.IDENTIFICADOR, 'Esperado nome do módulo');
-  const declaracoes = [];
-  
-  // Seção de variáveis (opcional)
-  if (this.checar(TiposToken.VARIAVEIS)) {
-    this.avancar(); // Consome 'variaveis'
-    
-    while (!this.isFim() && !this.checar(TiposToken.INICIO)) {
-      declaracoes.push(this.declaracaoVariaveis());
     }
   }
 
-  this.consumirToken(TiposToken.INICIO, 'Esperado "inicio"');
+  // ==========================================================
+  // 2. MÉTODOS DE DECLARAÇÃO (Statements)
+  // ==========================================================
 
-  // Corpo do módulo
-  while (!this.isFim() && !this.checar(TiposToken.FIM)) {
-    const decl = this.declaracao();
-    if (decl !== null) declaracoes.push(decl);
-  }
-
-  // Fechamento do módulo - modificado para aceitar apenas "fim"
-  this.consumirToken(TiposToken.FIM, 'Esperado "fim"');
-  
-  // Remove a verificação de "modulo" após o "fim"
-  // Ponto e vírgula final (opcional)
-  if (this.checar(TiposToken.PONTO_VIRGULA)) {
-    this.avancar();
-  }
-
-  return new Decl.Modulo(nome.linha, nome, new Decl.Bloco(nome.linha, declaracoes));
-}
-// Cole esta função no lugar da sua parseProgramaSimples em sintatico.js
-
-parseProgramaSimples() {
-  const declaracoes = [];
-  
-  // 1. Continua aceitando um bloco de variáveis no início (se existir)
-  if (this.checar(TiposToken.VARIAVEIS)) {
-    this.avancar(); // consome 'variaveis'
-    while (!this.isFim() && !this.checar(TiposToken.INICIO)) {
-      declaracoes.push(this.declaracaoVariaveis());
-    }
-  }
-
-  // 2. AGORA, ele é OBRIGADO a encontrar um 'inicio'
-  this.consumirToken(TiposToken.INICIO, 'Esperado "inicio" apos as declaracoes de variaveis.');
-
-  // 3. Loop principal que só roda DENTRO do bloco inicio...fim
-  while (!this.isFim() && !this.checar(TiposToken.FIM)) {
-    const decl = this.declaracao(); // Analisa os comandos (se, escrever, atribuicao, etc.)
-    if (decl !== null) declaracoes.push(decl);
-  }
-
-  // 4. E no final, ele é OBRIGADO a encontrar um 'fim'
-  this.consumirToken(TiposToken.FIM, 'Esperado "fim" para encerrar o programa.');
-  
-  // Consome o ponto final, se houver.
-  if(this.checar(TiposToken.PONTO)){
-      this.avancar();
-  }
-
-  // Retorna o módulo completo e correto
-  return new Decl.Modulo(1, { lexema: 'principal', linha: 1 }, new Decl.Bloco(1, declaracoes));
-}
-
-// Métodos auxiliares (mantidos da sua implementação original)
-isFim() {
-  return this.espiar().tipo === TiposToken.EOF;
-}
-
-espiar() {
-  return this.tokens[this.index];
-}
-
-anterior() {
-  return this.tokens[this.index - 1];
-}
-
-avancar() {
-  // Removido log excessivo para limpar saída dos testes
-  if (!this.isFim()) this.index++;
-  return this.anterior();
-}
-
-checar(tipo) {
-  if (this.isFim()) return false;
-  return this.espiar().tipo === tipo;
-}
-
-  isTokenTypeIgualA(...tipos) {
-    for (const tipo of tipos) {
-      if (this.checar(tipo)) {
-        this.avancar();
-        return true;
-      }
-    }
-    return false;
-  }
-
-  consumirToken(tipo, mensagem) {
-    if (this.checar(tipo)) return this.avancar();
-    throw this.erro(this.espiar(), mensagem);
-  }
-
-  erro(token, mensagem) {
-    console.error(`[Linha ${token.linha}] Erro de sintaxe: ${mensagem}`);
-    // Notifica o evento de erro em vez de lançar exceção
-    if (this.eventosService) {
-      this.eventosService.notificar('ERRO', mensagem);
-    }
-    throw new Error(mensagem); // Força quebra da execução
-  }
-  //novo cerebro auxiliar
-  programa() {
-    const declaracoes = [];
-    // O loop continua até o fim do arquivo, procurando por declarações de alto nível.
-    while (!this.isFim()) {
-      if (this.checar(TiposToken.VARIAVEIS)) {
-        this.avancar();
-        declaracoes.push(this.declaracaoVariaveis());
-      } else if (this.checar(TiposToken.TIPO_MODULO)) {
-        declaracoes.push(this.declaracao());
-      } else if (this.checar(TiposToken.INICIO)) {
-        // Encontrou o bloco principal
-        declaracoes.push(this.declaracao());
-      } else {
-        // Se encontrar um token inesperado no nível mais alto, para.
-        // Isso evita loops infinitos.
-        break; 
-      }
-    }
-    return declaracoes;
-  }
-
-  // ---------- Regras ----------
-  //23/06
-// Em sintatico.js
-declaracaoVariaveis() {
-    const nomes = [];
-
-    // Lê um ou mais nomes de variáveis separados por vírgula
-    do {
-        nomes.push(this.consumirToken(TiposToken.IDENTIFICADOR, 'Esperado nome da variavel.'));
-    } while (this.isTokenTypeIgualA(TiposToken.VIRGULA));
-
-    this.consumirToken(TiposToken.DOIS_PONTOS, 'Esperado ":" apos o(s) nome(s) da(s) variavel(is).');
-
-    const variaveisDeclaradas = [];
-
-    // VERIFICA SE É UM VETOR
-    if (this.isTokenTypeIgualA(TiposToken.TIPO_VETOR)) {
-        this.consumirToken(TiposToken.ESQ_COLCHETE, 'Esperado "[" apos a palavra "vetor".');
-        
-        const dimensoes = [];
-        do { // Loop para ler uma ou mais dimensões (para vetores e matrizes)
-            const valor = this.consumirToken(TiposToken.INTEIRO, 'Esperado tamanho inteiro da dimensao do vetor.');
-            dimensoes.push(valor.literal);
-        } while(this.isTokenTypeIgualA(TiposToken.VIRGULA));
-        
-        this.consumirToken(TiposToken.DIR_COLCHETE, 'Esperado "]" apos a(s) dimensao(oes).');
-        this.consumirToken(TiposToken.DE, 'Esperado "de" apos a definicao do vetor.');
-        
-        const tipoDoVetor = this.tipoDado();
-
-        // Cria uma declaração de Var para cada nome de variável encontrado
-        for (const nome of nomes) {
-            variaveisDeclaradas.push(new Decl.Var(nome.linha, nome, tipoDoVetor, dimensoes));
-        }
-
-    } else { // SE FOR UM TIPO SIMPLES (inteiro, real, etc.)
-        const tipo = this.tipoDado();
-        for (const nome of nomes) {
-            variaveisDeclaradas.push(new Decl.Var(nome.linha, nome, tipo, [])); // Passa dimensões vazias
-        }
-    }
-
-    this.consumirToken(TiposToken.PONTO_VIRGULA, 'Esperado ";" no final da declaracao.');
-
-    return new Decl.VarDeclaracoes(nomes[0].linha, variaveisDeclaradas);
-}
-  
-  
-
-
-
-
-  
-//23/06
-  tipoDado() {
-    if (
-      this.isTokenTypeIgualA(
-        TiposToken.TIPO_INTEIRO,
-        TiposToken.TIPO_CADEIA,
-        TiposToken.TIPO_CARACTERE,
-        TiposToken.TIPO_LOGICO,
-        TiposToken.TIPO_REAL,
-        TiposToken.TIPO_MODULO,
-        TiposToken.TIPO_VETOR
-      )
-    ) {
-      return this.anterior();
-    }
-    throw this.erro(this.espiar(), 'Tipo inválido.');
-  }
-
- blocoPrincipal() {
-      this.consumirToken(TiposToken.INICIO, "Esperado 'inicio' para o bloco principal.");
-      const declaracoes = [];
-      while(!this.isFim() && !this.checar(TiposToken.FIM)) {
-          declaracoes.push(this.declaracao());
-      }
-      this.consumirToken(TiposToken.FIM, "Esperado 'fim' para encerrar o programa.");
-      this.consumirToken(TiposToken.PONTO, "Esperado '.' no final do programa.");
-      return declaracoes;
-  }
-// -------------------------------------
-// Declarações principais (corpo)
-// -------------------------------------
-
-declaracao() {
+  declaracao() {
     try {
-      if (this.isTokenTypeIgualA(TiposToken.SE)) return this.seDeclaracao();
-      if (this.isTokenTypeIgualA(TiposToken.PARA)) return this.paraDeclaracao();
-      if (this.isTokenTypeIgualA(TiposToken.ENQUANTO)) return this.enquantoDeclaracao();
-      if (this.isTokenTypeIgualA(TiposToken.REPITA)) return this.repitaDeclaracao();
       if (this.isTokenTypeIgualA(TiposToken.ESCREVER)) return this.escreverDeclaracao();
       if (this.isTokenTypeIgualA(TiposToken.LER)) return this.lerDeclaracao();
-       if (this.isTokenTypeIgualA(TiposToken.TIPO_MODULO)) return this.declaracaoModulo();
-  
+      if (this.isTokenTypeIgualA(TiposToken.SE)) return this.seDeclaracao();
+      if (this.isTokenTypeIgualA(TiposToken.ENQUANTO)) return this.enquantoDeclaracao();
+      if (this.isTokenTypeIgualA(TiposToken.PARA)) return this.paraDeclaracao();
+      if (this.isTokenTypeIgualA(TiposToken.REPITA)) return this.repitaDeclaracao();
+      if (this.isTokenTypeIgualA(TiposToken.RETORNE)) return this.retorneDeclaracao();
+      
+      // Se encontrar 'inicio' dentro do corpo, é um bloco aninhado
+      if (this.checar(TiposToken.INICIO)) {
+          const tokenInicio = this.consumirToken(TiposToken.INICIO, "Esperado 'inicio'");
+          return new Decl.Bloco(tokenInicio.linha, this.bloco());
+      }
+
+      // Se não for palavra-chave, deve ser uma Expressão ou Chamada
       return this.expressaoDeclaracao();
-    } catch (err) {
+
+    } catch (erro) {
       this.sincronizar();
       return null;
     }
   }
-  
+
+  // Bloco genérico (usado dentro de SE, ENQUANTO, etc)
   bloco() {
     const declaracoes = [];
-  
     while (
       !this.checar(TiposToken.FIM) &&
       !this.checar(TiposToken.SENAO) &&
       !this.checar(TiposToken.ATE) &&
       !this.isFim()
     ) {
-      if (this.checar(TiposToken.VARIAVEIS)) {
-        this.avancar(); // consome 'variaveis'
-      
-        while (this.checar(TiposToken.IDENTIFICADOR)) {
-          const declaracao = this.declaracaoVariaveis();
-          declaracoes.push(declaracao);
-        }
-        
-        continue;
-      }      
-  
-      const declaracao = this.declaracao();
-      if (declaracao !== null) {
-        declaracoes.push(declaracao);
-      }
+       // Permite variáveis locais em blocos (Evolução do seu projeto)
+       if (this.checar(TiposToken.VARIAVEIS)) {
+         this.avancar(); 
+         while (this.checar(TiposToken.IDENTIFICADOR)) {
+           declaracoes.push(this.declaracaoVariaveis());
+         }
+         continue;
+       } 
+
+       const decl = this.declaracao();
+       if (decl !== null) declaracoes.push(decl);
     }
-  
     return declaracoes;
   }
-  
-  
-  
+
+  // --- Declarações Específicas ---
+
+  declaracaoVariaveis() {
+    const nomes = [];
+    do {
+        nomes.push(this.consumirToken(TiposToken.IDENTIFICADOR, 'Esperado nome da variavel.'));
+    } while (this.isTokenTypeIgualA(TiposToken.VIRGULA));
+
+    this.consumirToken(TiposToken.DOIS_PONTOS, 'Esperado ":" apos nomes.');
+
+    const variaveisDeclaradas = [];
+
+    // Lógica para Vetor
+    if (this.isTokenTypeIgualA(TiposToken.TIPO_VETOR)) {
+        this.consumirToken(TiposToken.ESQ_COLCHETE, 'Esperado "[" apos "vetor".');
+        const dimensoes = [];
+        do { 
+            const valor = this.consumirToken(TiposToken.INTEIRO, 'Esperado tamanho da dimensao.');
+            dimensoes.push(valor.literal);
+        } while(this.isTokenTypeIgualA(TiposToken.VIRGULA));
+        
+        this.consumirToken(TiposToken.DIR_COLCHETE, 'Esperado "]".');
+        this.consumirToken(TiposToken.DE, 'Esperado "de".');
+        
+        const tipoDoVetor = this.tipoDado();
+        for (const nome of nomes) {
+            variaveisDeclaradas.push(new Decl.Var(nome.linha, nome, tipoDoVetor, dimensoes));
+        }
+    } else { 
+        // Tipo Simples
+        const tipo = this.tipoDado();
+        for (const nome of nomes) {
+            variaveisDeclaradas.push(new Decl.Var(nome.linha, nome, tipo, []));
+        }
+    }
+    this.consumirToken(TiposToken.PONTO_VIRGULA, 'Esperado ";"');
+    return new Decl.VarDeclaracoes(nomes[0].linha, variaveisDeclaradas);
+  }
+
+  declaracaoModulo() {
+      // modulo nome (params...)
+      // variaveis ...
+      // inicio ... fim modulo;
+      
+      const tokenModulo = this.consumirToken(TiposToken.TIPO_MODULO, "Esperado 'modulo'.");
+      const nome = this.consumirToken(TiposToken.IDENTIFICADOR, 'Esperado nome do módulo.');
+
+      const parametros = [];
+      const declaracoes = [];
+
+      // 1. Parâmetros (Opcionais)
+      if (this.isTokenTypeIgualA(TiposToken.ESQ_PARENTESES)) {
+        if (!this.checar(TiposToken.DIR_PARENTESES)) {
+            do {
+                const nomeParam = this.consumirToken(TiposToken.IDENTIFICADOR, 'Nome do parâmetro.');
+                this.consumirToken(TiposToken.DOIS_PONTOS, 'Esperado ":"');
+                const tipoParam = this.tipoDado();
+                parametros.push({ nome: nomeParam, tipo: tipoParam });
+            } while (this.isTokenTypeIgualA(TiposToken.VIRGULA));
+        }
+        this.consumirToken(TiposToken.DIR_PARENTESES, 'Esperado ")"');
+      }
+
+      // 2. Variáveis Locais do Módulo
+      if (this.checar(TiposToken.VARIAVEIS)) {
+        this.avancar();
+        while (!this.isFim() && !this.checar(TiposToken.INICIO)) {
+          const declVars = this.declaracaoVariaveis();
+          if (declVars) declaracoes.push(declVars);
+        }
+      }
+
+      // 3. Corpo do Módulo
+      this.consumirToken(TiposToken.INICIO, 'Esperado "inicio" no módulo.');
+      
+      while (!this.isFim() && !this.checar(TiposToken.FIM)) {
+        const decl = this.declaracao();
+        if (decl) declaracoes.push(decl);
+      }
+
+      this.consumirToken(TiposToken.FIM, 'Esperado "fim"');
+      this.consumirToken(TiposToken.TIPO_MODULO, 'Esperado "modulo" após "fim".');
+      
+      if(this.checar(TiposToken.PONTO_VIRGULA)) this.avancar();
+
+      return new Decl.Modulo(nome.linha, nome, parametros, new Decl.Bloco(nome.linha, declaracoes));
+  }
 
   escreverDeclaracao() {
     const expressoes = [];
@@ -381,31 +235,165 @@ declaracao() {
     this.consumirToken(TiposToken.PONTO_VIRGULA, 'Esperado ";"');
     return new Decl.Escreva(this.anterior().linha, expressoes);
   }
-  
+
   lerDeclaracao() {
     const linha = this.anterior().linha;
-    // A sintaxe "ler" espera um único identificador de variável.
-    const variavel = this.consumirToken(TiposToken.IDENTIFICADOR, "Esperado nome da variavel apos 'ler'.");
-    this.consumirToken(TiposToken.PONTO_VIRGULA, "Esperado ';' apos o nome da variavel no comando 'ler'.");
-    return new Decl.Ler(linha, variavel);
-  }
-  
-  expressaoDeclaracao() {
-    const expressao = this.expressao();
-    this.consumirToken(TiposToken.PONTO_VIRGULA, '...');
-
-    if (expressao.tipo === 'Variavel') {
-        const chamadaNode = new Decl.ChamadaModulo(expressao.linha, expressao.nome);
-        // O passo crucial: a chamada do módulo é ENVOLVIDA por um nó de Expressao
-        return new Decl.Expressao(chamadaNode.linha, chamadaNode);
+    const variavel = this.consumirToken(TiposToken.IDENTIFICADOR, "Nome da variavel.");
+    
+    // Suporte a leitura de vetor: ler v[0];
+    let varNode;
+    if (this.isTokenTypeIgualA(TiposToken.ESQ_COLCHETE)) {
+         const indices = [];
+         do { indices.push(this.expressao()); } while(this.isTokenTypeIgualA(TiposToken.VIRGULA));
+         this.consumirToken(TiposToken.DIR_COLCHETE, "Esperado ']'");
+         varNode = new Expr.VariavelArray(linha, variavel, indices);
+    } else {
+         varNode = new Expr.Variavel(linha, variavel);
     }
 
-    return new Decl.Expressao(expressao.linha, expressao);
-}
+    this.consumirToken(TiposToken.PONTO_VIRGULA, "Esperado ';'");
+    return new Decl.Ler(linha, varNode);
+  }
+
+  retorneDeclaracao() {
+    const palavraChave = this.anterior(); 
+    let valor = null;
+    if (!this.checar(TiposToken.PONTO_VIRGULA)) {
+        valor = this.expressao();
+    }
+    this.consumirToken(TiposToken.PONTO_VIRGULA, "Esperado ';'");
+    return new Decl.Retorne(palavraChave.linha, valor);
+  }
+
+  seDeclaracao() {
+    const condicao = this.ou(); // Expressão lógica
+    const inicio = this.consumirToken(TiposToken.ENTAO, 'Esperado "entao"');
+    
+    // Bloco Entao
+    const entaoDeclaracoes = this.bloco();
+    const entaoBloco = new Decl.Bloco(inicio.linha, entaoDeclaracoes);
   
-//   ---------------------------------------
-// EXPRESSOES ATRIBUIR, SOMAR, OU
-// ---------------------------------------------
+    let senaoBloco = null;
+    if (this.isTokenTypeIgualA(TiposToken.SENAO)) {
+      const senaoDeclaracoes = this.bloco();
+      senaoBloco = new Decl.Bloco(this.anterior().linha, senaoDeclaracoes);
+    }
+  
+    this.consumirToken(TiposToken.FIM, 'Esperado "fim se"');
+    this.consumirToken(TiposToken.SE, 'Esperado "fim se"');
+    this.consumirToken(TiposToken.PONTO_VIRGULA, 'Esperado ";"');
+  
+    return new Decl.Se(inicio.linha, condicao, entaoBloco, senaoBloco);
+  }
+
+  enquantoDeclaracao() {
+    const condicao = this.ou();
+    const faca = this.consumirToken(TiposToken.FACA, 'Esperado "faca"');
+    const corpo = new Decl.Bloco(faca.linha, this.bloco());
+  
+    this.consumirToken(TiposToken.FIM, 'Esperado "fim enquanto"');
+    this.consumirToken(TiposToken.ENQUANTO, 'Esperado "fim enquanto"');
+    this.consumirToken(TiposToken.PONTO_VIRGULA, 'Esperado ";"');
+  
+    return new Decl.Enquanto(faca.linha, condicao, corpo);
+  }
+
+  paraDeclaracao() {
+      // Mantive a sua lógica inteligente de detecção de passo regressivo
+      const identificador = this.consumirToken(TiposToken.IDENTIFICADOR, 'Nome da variável de controle.');
+      this.consumirToken(TiposToken.DE, 'Esperado "de".');
+      const de = this.adicao(); // valor inicial
+
+      const linha = this.consumirToken(TiposToken.ATE, 'Esperado "ate".').linha;
+      const ate = this.adicao(); // valor final
+
+      let passo;
+      let ehRegressivo = false;
+
+      if (this.isTokenTypeIgualA(TiposToken.PASSO)) {
+        passo = this.adicao();
+        // Heurística para detectar passo negativo
+        if (passo.tipo === 'Unario' && passo.operador.tipo === 'MENOS') {
+          ehRegressivo = true;
+        }
+        if (passo.tipo === 'Literal' && passo.valor < 0) {
+          ehRegressivo = true;
+        }
+      } else {
+        // Passo padrão = 1
+        passo = new Expr.Literal(linha, 1, { tipo: TiposToken.INTEIRO, literal: 1, linha });
+        // Heurística de loop implícito regressivo
+        if (de.tipo === 'Literal' && ate.tipo === 'Literal' && de.valor > ate.valor) {
+          ehRegressivo = true;
+        }
+      }
+
+      this.consumirToken(TiposToken.FACA, 'Esperado "faca"');
+      const corpo = new Decl.Bloco(identificador.linha, this.bloco());
+
+      // Transformação Sintática (Desugar) para AST
+      const varRef = new Expr.Variavel(identificador.linha, identificador);
+      const inicial = new Expr.Atribuicao(identificador.linha, identificador, de);
+      
+      const operadorCondicao = ehRegressivo 
+          ? { tipo: TiposToken.MAIOR_IGUAL, lexema: '>=' } 
+          : { tipo: TiposToken.MENOR_IGUAL, lexema: '<=' };
+
+      const condicao = new Expr.Binario(identificador.linha, varRef, operadorCondicao, ate);
+
+      const incremento = new Expr.Atribuicao(
+        identificador.linha,
+        identificador,
+        new Expr.Binario(identificador.linha, varRef, {
+          tipo: TiposToken.MAIS,
+          lexema: '+',
+        }, passo)
+      );
+
+      this.consumirToken(TiposToken.FIM, 'Esperado "fim para"');
+      this.consumirToken(TiposToken.PARA, 'Esperado "fim para"');
+      this.consumirToken(TiposToken.PONTO_VIRGULA, 'Esperado ";"');
+
+      return new Decl.Para(identificador.linha, inicial, condicao, incremento, corpo);
+  }
+
+  repitaDeclaracao() {
+    const inicio = this.anterior();
+    const corpo = new Decl.Bloco(inicio.linha, this.bloco());
+  
+    this.consumirToken(TiposToken.ATE, 'Esperado "ate"');
+    const condicao = this.ou();
+    this.consumirToken(TiposToken.PONTO_VIRGULA, 'Esperado ";"');
+  
+    return new Decl.Repita(inicio.linha, corpo, condicao);
+  }
+
+  expressaoDeclaracao() {
+    const expr = this.expressao();
+    this.consumirToken(TiposToken.PONTO_VIRGULA, 'Esperado ";" após expressão.');
+
+    // Se a expressão for apenas uma variável ("minhaFuncao;"), 
+    // converte para Chamada de Procedimento sem argumentos.
+    if (expr.tipo === 'Variavel') {
+      const chamada = new Decl.ChamadaModulo(expr.linha, expr.nome); // Usando nó específico de Declaração
+      return chamada;
+    }
+    
+    // Se for Chamada (Expressão), envelopa numa declaração
+    if (expr.tipo === 'Chamada') {
+        // Isso acontece se o parser de expressão detectou parenteses: minhaFuncao();
+        // Precisamos converter ou aceitar. Como já é uma expressão válida, ok.
+        // Mas idealmente, se for void, deveria ser Decl.ChamadaModulo.
+        // Por hora, tratamos como expressão solta.
+    }
+
+    return expr; // Retorna como expressão (ex: atribuição)
+  }
+
+  // ==========================================================
+  // 3. EXPRESSÕES (Matemática e Lógica)
+  // ==========================================================
+
   expressao() {
     return this.atribuicao();
   }
@@ -425,95 +413,68 @@ declaracao() {
         return new Expr.AtribuicaoArray(expr.linha, expr.nome, expr.indices, valor);
       }
   
-      this.erro(operador, 'Atribuição inválida.');
+      this.erro(operador, 'Alvo de atribuição inválido.');
     }
-  
     return expr;
   }
-  
+
   ou() {
     let expr = this.e();
-  
     while (this.isTokenTypeIgualA(TiposToken.OU)) {
       const operador = this.anterior();
       const direita = this.e();
       expr = new Expr.Logico(operador.linha, expr, operador, direita);
     }
-  
     return expr;
   }
   
   e() {
     let expr = this.igualdade();
-  
     while (this.isTokenTypeIgualA(TiposToken.E)) {
       const operador = this.anterior();
       const direita = this.igualdade();
       expr = new Expr.Logico(operador.linha, expr, operador, direita);
     }
-  
     return expr;
   }
   
   igualdade() {
     let expr = this.comparacao();
-  
     while (this.isTokenTypeIgualA(TiposToken.IGUAL, TiposToken.DIFERENTE)) {
       const operador = this.anterior();
       const direita = this.comparacao();
       expr = new Expr.Binario(operador.linha, expr, operador, direita);
     }
-  
     return expr;
   }
   
   comparacao() {
     let expr = this.adicao();
-  
-    while (
-      this.isTokenTypeIgualA(
-        TiposToken.MAIOR_QUE,
-        TiposToken.MAIOR_IGUAL,
-        TiposToken.MENOR_QUE,
-        TiposToken.MENOR_IGUAL
-      )
-    ) {
+    while (this.isTokenTypeIgualA(TiposToken.MAIOR_QUE, TiposToken.MAIOR_IGUAL, TiposToken.MENOR_QUE, TiposToken.MENOR_IGUAL)) {
       const operador = this.anterior();
       const direita = this.adicao();
       expr = new Expr.Binario(operador.linha, expr, operador, direita);
     }
-  
     return expr;
   }
   
   adicao() {
     let expr = this.multiplicacao();
-  
     while (this.isTokenTypeIgualA(TiposToken.MAIS, TiposToken.MENOS)) {
       const operador = this.anterior();
       const direita = this.multiplicacao();
       expr = new Expr.Binario(operador.linha, expr, operador, direita);
     }
-  
     return expr;
   }
   
   multiplicacao() {
     let expr = this.unario();
-  
-    while (
-      this.isTokenTypeIgualA(
-        TiposToken.ASTERISCO,
-        TiposToken.BARRA,
-        TiposToken.RESTO,
-        TiposToken.POTENCIA
-      )
-    ) {
+    while (this.isTokenTypeIgualA(TiposToken.ASTERISCO, TiposToken.BARRA, TiposToken.RESTO, TiposToken.POTENCIA)) {
       const operador = this.anterior();
       const direita = this.unario();
       expr = new Expr.Binario(operador.linha, expr, operador, direita);
     }
-  
     return expr;
   }
   
@@ -523,46 +484,51 @@ declaracao() {
       const direita = this.unario();
       return new Expr.Unario(operador.linha, operador, direita);
     }
-  
     return this.primario();
   }
   
   primario() {
+    // Identificador (Variavel, Vetor ou Chamada)
     if (this.isTokenTypeIgualA(TiposToken.IDENTIFICADOR)) {
       const nome = this.anterior();
-    
-      // Verifica se é uma variável com índice (array)
+  
+      // Chamada de função: minhaFuncao(arg1)
+      if (this.isTokenTypeIgualA(TiposToken.ESQ_PARENTESES)) {
+        const argumentos = [];
+        if (!this.checar(TiposToken.DIR_PARENTESES)) {
+          do {
+            argumentos.push(this.expressao());
+          } while (this.isTokenTypeIgualA(TiposToken.VIRGULA));
+        }
+        this.consumirToken(TiposToken.DIR_PARENTESES, 'Esperado ")"');
+        
+        // Retorna Expressão de Chamada
+        return new Expr.Chamada(nome.linha, new Expr.Variavel(nome.linha, nome), argumentos);
+      }
+  
+      // Acesso a Array: vetor[i]
       if (this.isTokenTypeIgualA(TiposToken.ESQ_COLCHETE)) {
-        const indices = []; //Inicia com um array para os indices
-        do{
+        const indices = [];
+        do {
           indices.push(this.ou());
-        }while(this.isTokenTypeIgualA(TiposToken.VIRGULA));
+        } while (this.isTokenTypeIgualA(TiposToken.VIRGULA));
         this.consumirToken(TiposToken.DIR_COLCHETE, 'Esperado "]"');
         return new Expr.VariavelArray(nome.linha, nome, indices);
       }
-    
+  
+      // Variavel Simples
       return new Expr.Variavel(nome.linha, nome);
     }
-      
   
-    if (this.isTokenTypeIgualA(TiposToken.VERDADEIRO))
-      return new Expr.Literal(this.anterior().linha, true, this.anterior());
-  
-    if (this.isTokenTypeIgualA(TiposToken.FALSO))
-      return new Expr.Literal(this.anterior().linha, false, this.anterior());
-  
-    if (
-      this.isTokenTypeIgualA(
-        TiposToken.INTEIRO,
-        TiposToken.REAL,
-        TiposToken.CADEIA,
-        TiposToken.CARACTERE
-      )
-    ) {
+    // Literais
+    if (this.isTokenTypeIgualA(TiposToken.VERDADEIRO)) return new Expr.Literal(this.anterior().linha, true, this.anterior());
+    if (this.isTokenTypeIgualA(TiposToken.FALSO)) return new Expr.Literal(this.anterior().linha, false, this.anterior());
+    if (this.isTokenTypeIgualA(TiposToken.INTEIRO, TiposToken.REAL, TiposToken.CADEIA, TiposToken.CARACTERE)) {
       const token = this.anterior();
       return new Expr.Literal(token.linha, token.literal, token);
     }
   
+    // Agrupamento ( )
     if (this.isTokenTypeIgualA(TiposToken.ESQ_PARENTESES)) {
       const expr = this.expressao();
       this.consumirToken(TiposToken.DIR_PARENTESES, 'Esperado ")"');
@@ -571,119 +537,70 @@ declaracao() {
   
     throw this.erro(this.espiar(), 'Esperado expressão.');
   }
-  
-// --------------------------------------------------------------------------
-//   CONTROLE DE FLUXO(SE , ENQUANTO, PARA, REPITA)
-//   ----------------------------------------------------------
-seDeclaracao() {
-    const condicao = this.ou();
-    const inicio = this.consumirToken(TiposToken.ENTAO, 'Esperado "entao"');
-    const entaoBloco = new Decl.Bloco(inicio.linha, this.bloco());
-  
-    let senaoBloco = null;
-    if (this.isTokenTypeIgualA(TiposToken.SENAO)) {
-      senaoBloco = new Decl.Bloco(this.anterior().linha, this.bloco());
-    }
-  
-    this.consumirToken(TiposToken.FIM, 'Esperado "fim se"');
-    this.consumirToken(TiposToken.SE, 'Esperado "fim se"');
-    this.consumirToken(TiposToken.PONTO_VIRGULA, 'Esperado ";"');
-  
-    return new Decl.Se(inicio.linha, condicao, entaoBloco, senaoBloco);
-  }
-  
-  enquantoDeclaracao() {
-    const condicao = this.ou();
-    const faca = this.consumirToken(TiposToken.FACA, 'Esperado "faca"');
-    const corpo = new Decl.Bloco(faca.linha, this.bloco());
-  
-    this.consumirToken(TiposToken.FIM, 'Esperado "fim enquanto"');
-    this.consumirToken(TiposToken.ENQUANTO, 'Esperado "fim enquanto"');
-    this.consumirToken(TiposToken.PONTO_VIRGULA, 'Esperado ";"');
-  
-    return new Decl.Enquanto(faca.linha, condicao, corpo);
-  }
-  //23/06
-  // Substitua a função inteira em sintatico.js
-// Substitua a função inteira em sintatico.js
-paraDeclaracao() {
-  const identificador = this.consumirToken(TiposToken.IDENTIFICADOR, 'Esperado nome da variável de controle do laço PARA.');
-  this.consumirToken(TiposToken.DE, 'Esperado "de" após o nome da variável.');
-  const de = this.adicao();
 
-  const linha = this.consumirToken(TiposToken.ATE, 'Esperado "ate" para definir o fim do laço.').linha;
-  const ate = this.adicao();
+  // ==========================================================
+  // 4. HELPERS E UTILITÁRIOS
+  // ==========================================================
 
-  let passo;
-  let ehRegressivo = false; // <-- NOVA VARIÁVEL DE CONTROLE
-
-  if (this.isTokenTypeIgualA(TiposToken.PASSO)) {
-    passo = this.adicao();
-    // Heurística para detectar passo negativo no parser
-    if (passo.tipo === 'Unario' && passo.operador.tipo === 'MENOS') {
-      ehRegressivo = true;
+  tipoDado() {
+    if (this.isTokenTypeIgualA(
+        TiposToken.TIPO_INTEIRO, TiposToken.TIPO_CADEIA, TiposToken.TIPO_CARACTERE,
+        TiposToken.TIPO_LOGICO, TiposToken.TIPO_REAL, TiposToken.TIPO_MODULO, TiposToken.TIPO_VETOR
+    )) {
+      return this.anterior();
     }
-    if (passo.tipo === 'Literal' && passo.valor < 0) {
-      ehRegressivo = true;
-    }
-  } else {
-    // Cria um nó literal com o valor 1 para ser o passo padrão.
-    passo = new Expr.Literal(linha, 1, { tipo: TiposToken.INTEIRO, literal: 1, linha });
-    // Heurística para detectar laço regressivo sem passo explícito
-    if (de.tipo === 'Literal' && ate.tipo === 'Literal' && de.valor > ate.valor) {
-      ehRegressivo = true;
-      // Se for regressivo e sem passo, o passo deveria ser -1, mas o incremento padrão é +1, então o laço nunca terminaria.
-      // O ideal seria um erro semântico, mas por agora, vamos focar na condição.
-      // O usuário DEVE especificar 'passo -1' para laços regressivos.
-    }
+    throw this.erro(this.espiar(), 'Tipo de dado inválido.');
   }
 
-  this.consumirToken(TiposToken.FACA, 'Esperado "faca" para iniciar o bloco do laço.');
-  const corpo = new Decl.Bloco(identificador.linha, this.bloco());
-
-  // --- O restante do código transforma o "para" ---
-  const varRef = new Expr.Variavel(identificador.linha, identificador);
-  const inicial = new Expr.Atribuicao(identificador.linha, identificador, de);
+  // Helpers de Navegação
+  isFim() { return this.espiar().tipo === TiposToken.EOF; }
+  espiar() { return this.tokens[this.index]; }
+  anterior() { return this.tokens[this.index - 1]; }
   
-  // DECISÃO DINÂMICA DO OPERADOR DE COMPARAÇÃO
-  const operadorCondicao = ehRegressivo 
-      ? { tipo: TiposToken.MAIOR_IGUAL, lexema: '>=' } 
-      : { tipo: TiposToken.MENOR_IGUAL, lexema: '<=' };
-
-  const condicao = new Expr.Binario(identificador.linha, varRef, operadorCondicao, ate);
-
-  const incremento = new Expr.Atribuicao(
-    identificador.linha,
-    identificador,
-    new Expr.Binario(identificador.linha, varRef, {
-      tipo: TiposToken.MAIS,
-      lexema: '+',
-    }, passo)
-  );
-
-  this.consumirToken(TiposToken.FIM, 'Esperado "fim para" para fechar o laço.');
-  this.consumirToken(TiposToken.PARA, 'Esperado "fim para" para fechar o laço.');
-  this.consumirToken(TiposToken.PONTO_VIRGULA, 'Esperado ";" após "fim para".');
-
-  return new Decl.Para(identificador.linha, inicial, condicao, incremento, corpo);
-}
-
-  repitaDeclaracao() {
-    const inicio = this.anterior();
-    const corpo = new Decl.Bloco(inicio.linha, this.bloco());
-  
-    this.consumirToken(TiposToken.ATE, 'Esperado "ate"');
-    const condicao = this.ou();
-    this.consumirToken(TiposToken.PONTO_VIRGULA, 'Esperado ";"');
-  
-    return new Decl.Repita(inicio.linha, corpo, condicao);
+  avancar() {
+    if (!this.isFim()) this.index++;
+    return this.anterior();
   }
+
+  checar(tipo) {
+    if (this.isFim()) return false;
+    return this.espiar().tipo === tipo;
+  }
+
+  isTokenTypeIgualA(...tipos) {
+    for (const tipo of tipos) {
+      if (this.checar(tipo)) {
+        this.avancar();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  consumirToken(tipo, mensagem) {
+    if (this.checar(tipo)) return this.avancar();
+    throw this.erro(this.espiar(), mensagem);
+  }
+// No final do arquivo sintatico.js
+  erro(token, mensagem) {
+    const erroObj = {
+        linha: token.linha,
+        mensagem: mensagem
+    };
+    
+    // Agora enviamos o objeto completo, como o EventosService espera
+    if (this.eventosService) {
+      this.eventosService.notificar('ERRO', erroObj);
+    }
+    
+    // Retornamos o erro para ser lançado no throw
+    return new Error(`[Linha ${token.linha}] Erro de sintaxe: ${mensagem}`);
+  }
+
   sincronizar() {
     this.avancar();
-  
     while (!this.isFim()) {
       if (this.anterior().tipo === TiposToken.PONTO_VIRGULA) return;
-  
       switch (this.espiar().tipo) {
         case TiposToken.VARIAVEIS:
         case TiposToken.INICIO:
@@ -694,25 +611,10 @@ paraDeclaracao() {
         case TiposToken.LER:
         case TiposToken.ESCREVER:
         case TiposToken.REPITA:
+        case TiposToken.TIPO_MODULO:
           return;
       }
-  
       this.avancar();
     }
   }
-
- // Em sintatico.js
-declaracaoModulo() {
-  const nome = this.consumirToken(TiposToken.IDENTIFICADOR, 'Esperado nome do módulo.');
-  const corpo = this.bloco();
-  this.consumirToken(TiposToken.FIM, 'Esperado "fim" para fechar o módulo.');
-  this.consumirToken(TiposToken.TIPO_MODULO, 'Esperado "modulo" após "fim".');
-  this.isTokenTypeIgualA(TiposToken.PONTO_VIRGULA); // Opcional
-
-  return new Decl.Modulo(nome.linha, nome, new Decl.Bloco(nome.linha, corpo));
-}
-  chamadaModulo(nome) {
-    return new Decl.ChamadaModulo(nome.linha, nome);
-  }
-  
 }

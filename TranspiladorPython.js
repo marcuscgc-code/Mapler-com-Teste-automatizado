@@ -1,15 +1,10 @@
-// Arquivo: TranspiladorPython.js (Versão Limpa e Corrigida)
+// Arquivo: TranspiladorPython.js (Versão Final Visitor)
 
 class EscritorDeCodigo {
-    constructor() {
-        this.codigo = '';
-        this.nivelIndentacao = 0;
-    }
+    constructor() { this.codigo = ''; this.nivelIndentacao = 0; }
     reset() { this.codigo = ''; this.nivelIndentacao = 0; return this; }
     adicionar(texto) { this.codigo += texto; return this; }
-    // CORRIGIDO: Usando 4 espaços para o padrão Python
     adicionarLinha(texto) { this.codigo += '    '.repeat(this.nivelIndentacao) + texto + '\n'; return this; }
-    addQuebraLinha() { this.codigo += '\n'; return this; }
     indentar() { this.nivelIndentacao++; return this; }
     removerIndentacao() { if (this.nivelIndentacao > 0) { this.nivelIndentacao--; } return this; }
     getResultado() { return this.codigo; }
@@ -26,42 +21,63 @@ export class TranspiladorPython {
             ['MAIS', '+'], ['MENOS', '-'],
             ['ASTERISCO', '*'], ['BARRA', '/'], ['RESTO', '%']
         ]);
-        this.tiposVariaveis = new Map();
     }
 
     transpilar(ast) {
         this.escritor.reset();
-        try {
-            this.visitar(ast);
-            return this.escritor.getResultado();
-        } catch (e) {
-            console.error("Erro durante a transpilação para Python:", e);
-            throw e;
-        }
+        if (ast && ast.aceitar) ast.aceitar(this);
+        return this.escritor.getResultado();
     }
 
     visitar(no) {
-        if (!no) return '';
-        const nomeMetodo = `visitar${no.tipo}`;
-        if (this[nomeMetodo]) {
-            return this[nomeMetodo](no);
-        } else {
-            throw new Error(`Método de visitação Python não encontrado para o nó tipo: ${no.tipo}`);
-        }
+        if (no && no.aceitar) return no.aceitar(this);
+        return "";
     }
 
-    // --- MÉTODOS DE VISITAÇÃO: ESTRUTURA DO PROGRAMA ---
-
     visitarPrograma(no) {
-        this.visitar(no.corpo);
-        for (const modulo of no.modulos) {
-            this.visitar(modulo);
+        this.escritor.adicionarLinha("# Mapler -> Python");
+        this.escritor.adicionarLinha("import sys");
+        this.escritor.adicionarLinha("");
+
+        for (const v of no.variaveis) this.visitar(v);
+        this.escritor.adicionarLinha("");
+
+        for (const m of no.modulos) {
+            this.visitar(m);
+            this.escritor.adicionarLinha("");
+        }
+
+        this.escritor.adicionarLinha("if __name__ == '__main__':");
+        this.escritor.indentar();
+        if (no.corpo.length === 0) this.escritor.adicionarLinha("pass");
+        else {
+            for (const stmt of no.corpo) {
+const res = this.visitar(stmt);
+                if (typeof res === 'string' && res.trim().length > 0) {
+                    this.escritor.adicionarLinha(res); // Python não usa ';', mas precisa escrever a linha se for uma expressão
+                }
+            }
+        }
+        this.escritor.removerIndentacao();
+    }
+
+    visitarVarDeclaracoes(no) {
+        for (const v of no.variaveis) {
+            if (v.tipoDado.tipo === 'TIPO_MODULO') continue;
+            let valor = "None";
+            if (v.dimensoes.length > 0) {
+                const tam = v.dimensoes[0];
+                valor = v.dimensoes.length > 1 
+                    ? `[[None]*${v.dimensoes[1]} for _ in range(${tam})]` 
+                    : `[None]*${tam}`;
+            }
+            this.escritor.adicionarLinha(`${v.nome.lexema} = ${valor}`);
         }
     }
 
     visitarModulo(no) {
-        // CORRIGIDO: Gera a sintaxe 'def nome():' do Python
-        this.escritor.addQuebraLinha().adicionarLinha(`def ${no.nome.lexema}():`);
+        const params = no.parametros.map(p => p.nome.lexema).join(", ");
+        this.escritor.adicionarLinha(`def ${no.nome.lexema}(${params}):`);
         this.escritor.indentar();
         this.visitar(no.corpo);
         this.escritor.removerIndentacao();
@@ -69,136 +85,98 @@ export class TranspiladorPython {
 
     visitarBloco(no) {
         if (no.declaracoes.length === 0) {
-            this.escritor.adicionarLinha('pass');
+            this.escritor.adicionarLinha("pass");
         } else {
-            for (const declaracao of no.declaracoes) {
-                if (declaracao) { this.visitar(declaracao); }
-            }
-        }
-    }
-
-    // --- MÉTODOS DE VISITAÇÃO: DECLARAÇÕES ---
-
-    visitarVarDeclaracoes(no) {
-        for (const variavel of no.variaveis) {
-            this.tiposVariaveis.set(variavel.nome.lexema, variavel.tipoDado.tipo);
-            if (variavel.dimensoes && variavel.dimensoes.length > 0) {
-                if (variavel.dimensoes.length > 1) {
-                    const linhas = variavel.dimensoes[0];
-                    const colunas = variavel.dimensoes[1];
-                    this.escritor.adicionarLinha(`${variavel.nome.lexema} = [[None for _ in range(${colunas})] for _ in range(${linhas})]`);
-                } else {
-                    const tamanho = variavel.dimensoes[0];
-                    this.escritor.adicionarLinha(`${variavel.nome.lexema} = [None] * ${tamanho}`);
+            for (const decl of no.declaracoes) {
+                const res = this.visitar(decl);
+                // Python não usa ';', mas precisa escrever a linha se for uma expressão
+                if (typeof res === 'string' && res.trim().length > 0) {
+                    this.escritor.adicionarLinha(res);
                 }
-            } else {
-                this.escritor.adicionarLinha(`${variavel.nome.lexema} = None`);
             }
         }
-    }
-
-    visitarExpressao(no) {
-        const expressaoStr = this.visitar(no.expressao);
-        this.escritor.adicionarLinha(`${expressaoStr}`);
     }
 
     visitarEscreva(no) {
-        const args = no.expressoes.map(expr => this.visitar(expr)).join(', ');
+        const args = no.expressoes.map(e => `str(${this.visitar(e)})`).join(" + ");
         this.escritor.adicionarLinha(`print(${args})`);
     }
 
     visitarLer(no) {
-        const nomeVariavel = no.variavel.lexema;
-        const tipo = this.tiposVariaveis.get(nomeVariavel);
-        let conversao = 'input()';
-        if (tipo === 'TIPO_INTEIRO') conversao = 'int(input())';
-        else if (tipo === 'TIPO_REAL') conversao = 'float(input())';
-        this.escritor.adicionarLinha(`${nomeVariavel} = ${conversao}`);
+        const nome = no.variavel.nome.lexema;
+        this.escritor.adicionarLinha(`${nome} = input()`);
+        this.escritor.adicionarLinha(`try: ${nome} = int(${nome})`);
+        this.escritor.adicionarLinha(`except: pass`);
     }
 
     visitarSe(no) {
-        const condicao = this.visitar(no.condicao);
-        this.escritor.adicionarLinha(`if ${condicao}:`);
+        this.escritor.adicionarLinha(`if ${this.visitar(no.condicao)}:`);
         this.escritor.indentar();
-        this.visitar(no.entao);
+        this.visitar(no.entaoBloco);
         this.escritor.removerIndentacao();
-        if (no.senao) {
-            this.escritor.adicionarLinha(`else:`);
+        if (no.senaoBloco) {
+            this.escritor.adicionarLinha("else:");
             this.escritor.indentar();
-            this.visitar(no.senao);
+            this.visitar(no.senaoBloco);
             this.escritor.removerIndentacao();
         }
     }
 
     visitarEnquanto(no) {
-        const condicao = this.visitar(no.condicao);
-        this.escritor.adicionarLinha(`while ${condicao}:`);
+        this.escritor.adicionarLinha(`while ${this.visitar(no.condicao)}:`);
         this.escritor.indentar();
         this.visitar(no.corpo);
         this.escritor.removerIndentacao();
     }
 
     visitarPara(no) {
-        const inicializacao = this.visitar(no.inicializacao);
-        const condicao = this.visitar(no.condicao);
-        const incremento = this.visitar(no.incremento);
-        this.escritor.adicionarLinha(inicializacao);
-        this.escritor.adicionarLinha(`while ${condicao}:`);
+        this.escritor.adicionarLinha(`# Para -> While`);
+        this.escritor.adicionarLinha(this.visitar(no.inicializacao));
+        this.escritor.adicionarLinha(`while ${this.visitar(no.condicao)}:`);
         this.escritor.indentar();
         this.visitar(no.corpo);
-        this.escritor.adicionarLinha(incremento);
+        this.escritor.adicionarLinha(this.visitar(no.incremento));
         this.escritor.removerIndentacao();
     }
-
+    
     visitarRepita(no) {
         this.escritor.adicionarLinha(`while True:`);
         this.escritor.indentar();
         this.visitar(no.corpo);
-        const condicao = this.visitar(no.condicao);
-        this.escritor.adicionarLinha(`if ${condicao}:`);
-        this.escritor.indentar().adicionarLinha('break').removerIndentacao();
+        this.escritor.adicionarLinha(`if ${this.visitar(no.condicao)}: break`);
         this.escritor.removerIndentacao();
     }
 
-    // --- MÉTODOS DE VISITAÇÃO: EXPRESSÕES ---
-
-    visitarChamadaModulo(no) {
-        return `${no.nome.lexema}()`;
+    visitarRetorne(no) {
+        const valor = no.valor ? this.visitar(no.valor) : "";
+        this.escritor.adicionarLinha(`return ${valor}`);
     }
 
+   visitarChamadaModulo(no) {
+        return `${no.identificador.lexema}()`;
+    }
+    // Expressões
     visitarAtribuicao(no) { return `${no.nome.lexema} = ${this.visitar(no.valor)}`; }
-    
-    visitarAtribuicaoArray(no) {
-        const indices = no.indices.map(idx => this.visitar(idx)).join('][');
-        return `${no.nome.lexema}[${indices}] = ${this.visitar(no.valor)}`;
-    }
-
-    visitarBinario(no) {
-        const esq = this.visitar(no.esquerda);
-        const op = this.operadores.get(no.operador.tipo) || '??';
-        const dir = this.visitar(no.direita);
-        return `(${esq} ${op} ${dir})`;
-    }
-
-    visitarLogico(no) { return this.visitarBinario(no); }
-
-    visitarUnario(no) {
-        const op = this.operadores.get(no.operador.tipo) || '??';
-        return `${op}(${this.visitar(no.direita)})`;
-    }
-
-    visitarExpParentizada(no) { return `(${this.visitar(no.grupo.expressao)})`; }
-
-    visitarVariavel(no) { return no.nome.lexema; }
-
-    visitarVariavelArray(no) {
-        const indices = no.indices.map(idx => this.visitar(idx)).join('][');
-        return `${no.nome.lexema}[${indices}]`;
-    }
-    
+    visitarBinario(no) { return `(${this.visitar(no.esquerda)} ${this.operadores.get(no.operador.tipo)} ${this.visitar(no.direita)})`; }
     visitarLiteral(no) {
-        if (typeof no.valor === 'string') return `"${no.valor}"`;
+        if (typeof no.valor === 'string') return `'${no.valor}'`;
         if (typeof no.valor === 'boolean') return no.valor ? 'True' : 'False';
-        return no.valor.toString();
+        return no.valor;
     }
+    visitarVariavel(no) { return no.nome.lexema; }
+    visitarChamada(no) {
+        const args = no.argumentos.map(a => this.visitar(a)).join(", ");
+        return `${no.callee.nome.lexema}(${args})`;
+    }
+    visitarVariavelArray(no) {
+        const indices = no.indices.map(i => `[${this.visitar(i)}]`).join("");
+        return `${no.nome.lexema}${indices}`;
+    }
+    visitarAtribuicaoArray(no) {
+        const indices = no.indices.map(i => `[${this.visitar(i)}]`).join("");
+        return `${no.nome.lexema}${indices} = ${this.visitar(no.valor)}`;
+    }
+    visitarLogico(no) { return this.visitarBinario(no); }
+    visitarUnario(no) { return `${this.operadores.get(no.operador.tipo)}(${this.visitar(no.direita)})`; }
+    visitarExpParentizada(no) { return `(${this.visitar(no.grupo.expressao)})`; }
 }

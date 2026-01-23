@@ -1,4 +1,4 @@
-// __tests__/erros.test.js (versão corrigida)
+// __tests__/erros.test.js (CORRIGIDO)
 
 import { jest } from '@jest/globals';
 import { AnalisadorLexico } from '../lexico.js';
@@ -28,11 +28,18 @@ describe('Analisador Sintático - Tratamento de Erros', () => {
         const ast = sintatico.parse(tokens); // Ação que deve resultar em erro
 
         // Assert
-        // 1. Verificamos se o parser retornou null, como esperado em caso de erro.
+        // 1. Verificamos se o parser retornou null
         expect(ast).toBeNull();
         
-        // 2. Verificamos se o serviço de eventos foi notificado com a mensagem correta.
-        expect(mockCallback).toHaveBeenCalled();
-        expect(mockCallback).toHaveBeenCalledWith('ERRO', 'Esperado ";" no final da declaracao.');
+        // 2. CORREÇÃO PRINCIPAL:
+        // O parser agora envia um OBJETO com { linha, mensagem }.
+        // O teste verifica se o segundo argumento contém a propriedade 'mensagem' 
+        // e se essa mensagem contém o texto esperado.
+        expect(mockCallback).toHaveBeenCalledWith(
+            'ERRO', 
+            expect.objectContaining({
+                mensagem: expect.stringContaining('Esperado ";"')
+            })
+        );
     });
 });

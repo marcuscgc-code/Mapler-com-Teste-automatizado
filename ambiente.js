@@ -1,32 +1,37 @@
+// Arquivo: ambiente.js (Versão com Escopo/Closure)
+
+import { obterTipoDoValor } from './checadorTipos.js'; // Ajuste o path se necessário
+
 export class Ambiente {
-  constructor() {
+  // Agora aceita um ambiente 'pai' (enclosing)
+  constructor(enclosing = null) {
     this.valores = new Map();
-    this.tipos = new Map(); // <-- NOVO: Mapa para guardar os tipos
+    this.tipos = new Map();
+    this.enclosing = enclosing; // Referência ao escopo externo (pai)
   }
 
-  // Agora, ao definir, guardamos o tipo da variável também
   definir(nome, tipoDado, valor = null) {
     this.valores.set(nome, valor);
     this.tipos.set(nome, tipoDado);
   }
-  
-  // A atribuição agora verifica o tipo antes de mudar o valor
+
   atribuir(tokenNome, valor) {
     const nome = tokenNome.lexema;
+    
+    // 1. Tenta encontrar no escopo atual
     if (this.valores.has(nome)) {
       const tipoEsperado = this.tipos.get(nome);
-      
-      // --- NOVA LÓGICA DE EXCEÇÃO AQUI ---
-      // Caso especial: Permite que um objeto ModuloChamavel seja atribuído
-      // a uma variável que foi declarada como do tipo TIPO_MODULO.
+
+      // Permite atribuir Módulo a uma variável do tipo Módulo
       if (tipoEsperado === 'TIPO_MODULO' && valor && typeof valor === 'object' && valor.constructor.name === 'ModuloChamavel') {
         this.valores.set(nome, valor);
         return valor;
       }
-      // --- FIM DA NOVA LÓGICA ---
 
+      // Validação de Tipo
       const tipoDoValor = this._obterTipoDoValor(valor);
-
+      
+      // Permite: Mesmo tipo OU Inteiro em Real
       if (tipoEsperado === tipoDoValor || (tipoEsperado === 'TIPO_REAL' && tipoDoValor === 'TIPO_INTEIRO')) {
         this.valores.set(nome, valor);
         return valor;
@@ -34,27 +39,41 @@ export class Ambiente {
         throw new Error(`Erro de tipo: Impossivel atribuir um valor do tipo ${tipoDoValor} a uma variavel do tipo ${tipoEsperado}. (Linha: ${tokenNome.linha})`);
       }
     }
+
+    // 2. Se não achou aqui, tenta no escopo pai (Recursão)
+    if (this.enclosing !== null) {
+      return this.enclosing.atribuir(tokenNome, valor);
+    }
+
     throw new Error(`Erro em tempo de execucao: Variavel indefinida '${nome}'. (Linha: ${tokenNome.linha})`);
   }
 
   obter(tokenNome) {
     const nome = tokenNome.lexema;
+    
+    // 1. Busca no atual
     if (this.valores.has(nome)) {
       return this.valores.get(nome);
     }
+
+    // 2. Busca no pai
+    if (this.enclosing !== null) {
+      return this.enclosing.obter(tokenNome);
+    }
+
     throw new Error(`Erro em tempo de execucao: Variavel indefinida '${nome}'. (Linha: ${tokenNome.linha})`);
   }
 
-  /**
-   * Função auxiliar para determinar o tipo de um valor JavaScript.
-   * Inspirada no ChecadorTipoEstatico.java
-   */
   _obterTipoDoValor(valor) {
+    // Helper simples se não quiser importar do checadorTipos.js, 
+    // mas o ideal é usar a importação.
     if (typeof valor === 'number') {
-      return Number.isInteger(valor) ? 'TIPO_INTEIRO' : 'TIPO_REAL';
+        return Number.isInteger(valor) ? 'TIPO_INTEIRO' : 'TIPO_REAL';
     }
     if (typeof valor === 'string') return 'TIPO_CADEIA';
     if (typeof valor === 'boolean') return 'TIPO_LOGICO';
-    return null; // Para nulos ou outros tipos
+    if (Array.isArray(valor)) return 'TIPO_VETOR';
+    if (valor && typeof valor === 'object' && valor.constructor.name === 'ModuloChamavel') return 'TIPO_MODULO';
+    return 'DESCONHECIDO';
   }
 }

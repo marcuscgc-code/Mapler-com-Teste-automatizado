@@ -1,5 +1,3 @@
-// main.js (VERSÃO DE DEPURAÇÃO)
-
 import { AnalisadorLexico } from './lexico.js';
 import { AnalisadorSintatico } from './sintatico.js';
 import { EventosService } from './eventosService.js';
@@ -7,13 +5,14 @@ import { Interpretador } from './analisador/Interpretador.js';
 import { TranspiladorJavaScript } from './TranspiladorJS.js';
 import { TranspiladorPython } from './TranspiladorPython.js';
 import { TranspiladorC } from './TranspiladorC.js';
+import { TranspiladorJava } from './TranspiladorJava.js'; 
 
 window.astGerado = null;
 window.interpretadorAtual = null;
 
 const eventosService = new EventosService((tipo, mensagem) => {
   const consoleDiv = document.getElementById('saidaConsole');
-
+  
   if (tipo === "ESCREVER") {
     consoleDiv.innerHTML += mensagem;
   } else if (tipo === "ERRO") {
@@ -23,7 +22,6 @@ const eventosService = new EventosService((tipo, mensagem) => {
     console.log("[main.js] Evento INPUT_SOLICITADO recebido. Abrindo prompt...");
     const userInput = prompt("Digite um valor:");
     console.log(`[main.js] Usuário digitou: '${userInput}'. Verificando interpretador...`);
-    
     if (window.interpretadorAtual && typeof window.interpretadorAtual.resolverInput === 'function') {
       console.log("[main.js] Interpretador encontrado. Chamando resolverInput...");
       window.interpretadorAtual.resolverInput(userInput);
@@ -42,10 +40,10 @@ window.interpretar = function interpretar() {
   const editor = document.getElementById('codigoPortugol');
   const saida = document.getElementById('saida');
   const consoleDiv = document.getElementById('saidaConsole');
-
+  
   saida.textContent = '';
   consoleDiv.innerHTML = '';
-
+  
   try {
     const tokens = lexico.scanTokens(editor.value);
     const ast = sintatico.parse(tokens);
@@ -71,7 +69,6 @@ document.getElementById('executarBtn').addEventListener('click', async () => {
   }
   document.getElementById('saidaConsole').innerHTML = '';
   window.interpretadorAtual = new Interpretador(eventosService);
-  
   try {
     console.log("[main.js] Iniciando a interpretação...");
     await window.interpretadorAtual.interpretar(window.astGerado);
@@ -84,92 +81,93 @@ document.getElementById('executarBtn').addEventListener('click', async () => {
   }
 });
 
+// --- TRANSPILADOR JS ---
 document.getElementById('transpilarBtn').addEventListener('click', () => {
-  console.log("===== Botão Transpilar FOI CLICADO! =====");
+  console.log("===== Botão Transpilar JS FOI CLICADO! =====");
   const painelSaidaJS = document.getElementById('saidaCodigoJS');
-  painelSaidaJS.textContent = ''; // Limpa a saída anterior
-
+  painelSaidaJS.textContent = ''; 
+  
   if (!window.astGerado) {
     alert('AST não gerada! Primeiro clique em Interpretar.');
-    console.log("AST não encontrada. Abortando transpilação.");
     return;
   }
-
+  
   try {
-    console.log("Iniciando a transpilação...");
     const transpilador = new TranspiladorJavaScript();
     const codigoJS = transpilador.transpilar(window.astGerado);
-
-    if (codigoJS) {
-      painelSaidaJS.textContent = codigoJS;
-      console.log("Transpilação concluída com sucesso.");
-    } else {
-      painelSaidaJS.textContent = "Transpilação resultou em código vazio. Verifique o console.";
-      console.log("Transpilação retornou nulo ou vazio.");
-    }
+    painelSaidaJS.textContent = codigoJS || "Código vazio.";
   } catch (e) {
-    // Agora, se um erro acontecer, ele será exibido na tela!
-    painelSaidaJS.textContent = `Erro durante a transpilação:\n${e.message}`;
-    console.error(e); // Também mostra o erro completo no console
+    painelSaidaJS.textContent = `Erro:\n${e.message}`;
   }
 });
 
+// --- TRANSPILADOR PYTHON ---
 document.getElementById('transpilarPythonBtn').addEventListener('click', () => {
   console.log("===== Botão Transpilar Python FOI CLICADO! =====");
   const painelSaidaPython = document.getElementById('saidaCodigoPython');
-  painelSaidaPython.textContent = ''; // Limpa a saída anterior
-
+  painelSaidaPython.textContent = ''; 
+  
   if (!window.astGerado) {
     alert('AST não gerada! Primeiro clique em Interpretar.');
-    console.log("AST não encontrada. Abortando transpilação para Python.");
     return;
   }
-
+  
   try {
-    console.log("Iniciando a transpilação para Python...");
     const transpilador = new TranspiladorPython();
     const codigoPython = transpilador.transpilar(window.astGerado);
-
-    if (codigoPython) {
-      painelSaidaPython.textContent = codigoPython;
-      console.log("Transpilação para Python concluída com sucesso.");
-    } else {
-      painelSaidaPython.textContent = "Transpilação para Python resultou em código vazio. Verifique o console.";
-      console.log("Transpilação para Python retornou nulo ou vazio.");
-    }
+    painelSaidaPython.textContent = codigoPython || "Código vazio.";
   } catch (e) {
-    // Se um erro acontecer, ele será exibido na tela!
-    painelSaidaPython.textContent = `Erro durante a transpilação para Python:\n${e.message}`;
-    console.error(e); // Também mostra o erro completo no console
+    painelSaidaPython.textContent = `Erro:\n${e.message}`;
   }
 });
 
+// --- TRANSPILADOR C ---
 document.getElementById('transpilarCBtn').addEventListener('click', () => {
   console.log("===== Botão Transpilar C FOI CLICADO! =====");
   const painelSaidaC = document.getElementById('saidaCodigoC');
-  painelSaidaC.textContent = ''; // Limpa a saída anterior
-
+  painelSaidaC.textContent = ''; 
+  
   if (!window.astGerado) {
     alert('AST não gerada! Primeiro clique em Interpretar.');
-    console.log("AST não encontrada. Abortando transpilação para C.");
     return;
   }
-
+  
   try {
-    console.log("Iniciando a transpilação para C...");
     const transpilador = new TranspiladorC();
     const codigoC = transpilador.transpilar(window.astGerado);
+    painelSaidaC.textContent = codigoC || "Código vazio.";
+  } catch (e) {
+    painelSaidaC.textContent = `Erro:\n${e.message}`;
+  }
+});
 
-    if (codigoC) {
-      painelSaidaC.textContent = codigoC;
-      console.log("Transpilação para C concluída com sucesso.");
+// --- TRANSPILADOR JAVA (NOVO) ---
+document.getElementById('transpilarJavaBtn').addEventListener('click', () => {
+  console.log("===== Botão Transpilar Java FOI CLICADO! =====");
+  
+  // Certifique-se de ter um <pre id="saidaCodigoJava"></pre> no seu HTML
+  const painelSaidaJava = document.getElementById('saidaCodigoJava');
+  
+  if (painelSaidaJava) painelSaidaJava.textContent = ''; 
+  
+  if (!window.astGerado) {
+    alert('AST não gerada! Primeiro clique em Interpretar.');
+    return;
+  }
+  
+  try {
+    console.log("Iniciando a transpilação para Java...");
+    const transpilador = new TranspiladorJava();
+    const codigoJava = transpilador.transpilar(window.astGerado);
+    
+    if (painelSaidaJava) {
+        painelSaidaJava.textContent = codigoJava || "Código vazio.";
     } else {
-      painelSaidaC.textContent = "Transpilação para C resultou em código vazio. Verifique o console.";
-      console.log("Transpilação para C retornou nulo ou vazio.");
+        console.log("Código Java Gerado:", codigoJava);
+        alert("Código Java gerado (ver console). Adicione o elemento #saidaCodigoJava no HTML para ver aqui.");
     }
   } catch (e) {
-    // Se um erro acontecer, ele será exibido na tela!
-    painelSaidaC.textContent = `Erro durante a transpilação para C:\n${e.message}`;
-    console.error(e); // Também mostra o erro completo no console
+    if (painelSaidaJava) painelSaidaJava.textContent = `Erro:\n${e.message}`;
+    console.error(e);
   }
 });

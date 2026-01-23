@@ -29,6 +29,7 @@ export class AnalisadorLexico {
       passo: TiposToken.PASSO,
       escrever: TiposToken.ESCREVER,
       ler: TiposToken.LER,
+      retorne: TiposToken.RETORNE,
       variaveis: TiposToken.VARIAVEIS,
       inicio: TiposToken.INICIO,
       fim: TiposToken.FIM,

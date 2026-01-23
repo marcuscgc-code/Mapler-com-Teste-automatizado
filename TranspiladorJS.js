@@ -1,14 +1,10 @@
-// Arquivo: TranspiladorJS.js (Versão Limpa e Refatorada)
+// Arquivo: TranspiladorJS.js (Versão Final Visitor)
 
 class EscritorDeCodigo {
-    constructor() {
-        this.codigo = '';
-        this.nivelIndentacao = 0;
-    }
+    constructor() { this.codigo = ''; this.nivelIndentacao = 0; }
     reset() { this.codigo = ''; this.nivelIndentacao = 0; return this; }
     adicionar(texto) { this.codigo += texto; return this; }
     adicionarLinha(texto) { this.codigo += '  '.repeat(this.nivelIndentacao) + texto + '\n'; return this; }
-    addQuebraLinha() { this.codigo += '\n'; return this; }
     indentar() { this.nivelIndentacao++; return this; }
     removerIndentacao() { if (this.nivelIndentacao > 0) { this.nivelIndentacao--; } return this; }
     getResultado() { return this.codigo; }
@@ -25,190 +21,187 @@ export class TranspiladorJavaScript {
             ['MAIS', '+'], ['MENOS', '-'],
             ['ASTERISCO', '*'], ['BARRA', '/'], ['RESTO', '%']
         ]);
-        this.tiposVariaveis = new Map();
     }
 
     transpilar(ast) {
         this.escritor.reset();
         try {
-            this.visitar(ast);
+            if (ast && ast.aceitar) ast.aceitar(this);
             return this.escritor.getResultado();
         } catch (e) {
-            console.error("Erro durante a transpilação:", e);
-            return null;
+            console.error("Erro na transpilação JS:", e);
+            return "// Erro na transpilação";
         }
     }
 
     visitar(no) {
-        if (!no) return '';
-        const nomeMetodo = `visitar${no.tipo}`;
-        if (this[nomeMetodo]) {
-            return this[nomeMetodo](no);
-        } else {
-            throw new Error(`Método de visitação não encontrado para o nó tipo: ${no.tipo}`);
-        }
+        if (no && no.aceitar) return no.aceitar(this);
+        return "";
     }
 
-    // --- MÉTODOS DE VISITAÇÃO: ESTRUTURA DO PROGRAMA ---
+    // --- ESTRUTURA ---
 
     visitarPrograma(no) {
-        this.visitar(no.corpo);
-        for (const modulo of no.modulos) {
-            this.visitar(modulo);
+        this.escritor.adicionarLinha("// Mapler -> JavaScript");
+        
+        // 1. Variáveis Globais
+        for (const v of no.variaveis) this.visitar(v);
+        this.escritor.adicionarLinha("");
+
+        // 2. Funções (Módulos)
+        for (const m of no.modulos) this.visitar(m);
+        this.escritor.adicionarLinha("");
+
+        // 3. Main (Auto-executável para suportar async)
+        this.escritor.adicionarLinha("(async () => {");
+        this.escritor.indentar();
+        this.escritor.adicionarLinha("// Inicio do Programa");
+        for (const stmt of no.corpo) {
+            const res = this.visitar(stmt);
+            if (typeof res === 'string' && res.trim().length > 0) {
+                this.escritor.adicionarLinha(res + ";");
+            }
+        }
+        this.escritor.removerIndentacao();
+        this.escritor.adicionarLinha("})();");
+    }
+
+    visitarVarDeclaracoes(no) {
+        for (const v of no.variaveis) {
+            if (v.tipoDado.tipo === 'TIPO_MODULO') continue;
+            
+            let init = "";
+            if (v.dimensoes.length > 0) {
+                // Inicialização de vetores
+                if (v.dimensoes.length > 1) {
+                    init = ` = Array.from({length: ${v.dimensoes[0]}}, () => new Array(${v.dimensoes[1]}))`;
+                } else {
+                    init = ` = new Array(${v.dimensoes[0]})`;
+                }
+            }
+            this.escritor.adicionarLinha(`let ${v.nome.lexema}${init};`);
         }
     }
 
     visitarModulo(no) {
-        this.escritor.addQuebraLinha().adicionarLinha(`function ${no.nome.lexema}() {`);
+        const params = no.parametros.map(p => p.nome.lexema).join(", ");
+        this.escritor.adicionarLinha(`async function ${no.nome.lexema}(${params}) {`);
         this.escritor.indentar();
-        this.visitar(no.corpo);
+        this.visitar(no.corpo); // Visita o Bloco
         this.escritor.removerIndentacao();
-        this.escritor.adicionarLinha(`}`);
+        this.escritor.adicionarLinha("}");
     }
 
     visitarBloco(no) {
-        if (no.declaracoes.length === 0) return;
-        for (const declaracao of no.declaracoes) {
-            if (declaracao) {
-                this.visitar(declaracao);
+        for (const decl of no.declaracoes) {
+            const res = this.visitar(decl);
+            // CORREÇÃO: Captura expressões soltas (atribuições/chamadas) e adiciona ;
+            if (typeof res === 'string' && res.trim().length > 0) {
+                this.escritor.adicionarLinha(res + ";");
             }
         }
     }
-    
-    // --- MÉTODOS DE VISITAÇÃO: DECLARAÇÕES ---
 
-    visitarVarDeclaracoes(no) {
-        for (const variavel of no.variaveis) {
-            this.tiposVariaveis.set(variavel.nome.lexema, variavel.tipoDado.tipo);
-            if (variavel.dimensoes && variavel.dimensoes.length > 0) {
-                if (variavel.dimensoes.length > 1) {
-                    const linhas = variavel.dimensoes[0];
-                    const colunas = variavel.dimensoes[1];
-                    this.escritor.adicionarLinha(`let ${variavel.nome.lexema} = Array.from({ length: ${linhas} }, () => new Array(${colunas}));`);
-                } else {
-                    const tamanho = variavel.dimensoes[0];
-                    this.escritor.adicionarLinha(`let ${variavel.nome.lexema} = new Array(${tamanho});`);
-                }
-            } else {
-                this.escritor.adicionarLinha(`let ${variavel.nome.lexema};`);
-            }
-        }
-    }
-    
-    visitarExpressao(no) {
-        const expressaoStr = this.visitar(no.expressao);
-        this.escritor.adicionarLinha(`${expressaoStr};`);
-    }
+    // --- COMANDOS ---
 
     visitarEscreva(no) {
-        const args = no.expressoes.map(expr => this.visitar(expr)).join(', ');
+        const args = no.expressoes.map(e => this.visitar(e)).join(", ");
         this.escritor.adicionarLinha(`console.log(${args});`);
     }
 
     visitarLer(no) {
-        const nomeVariavel = no.variavel.lexema;
-        this.escritor.adicionarLinha(`${nomeVariavel} = prompt("Digite um valor:");`);
+        // Prompt simples para web
+        const variavel = no.variavel.nome.lexema;
+        this.escritor.adicionarLinha(`${variavel} = prompt("Digite valor para ${variavel}:");`);
+        // Tenta converter numero
+        this.escritor.adicionarLinha(`if(!isNaN(${variavel})) ${variavel} = Number(${variavel});`);
     }
 
     visitarSe(no) {
-        const condicao = this.visitar(no.condicao);
-        this.escritor.adicionarLinha(`if (${condicao}) {`);
+        this.escritor.adicionarLinha(`if (${this.visitar(no.condicao)}) {`);
         this.escritor.indentar();
-        this.visitar(no.entao);
+        this.visitar(no.entaoBloco);
         this.escritor.removerIndentacao();
-        if (no.senao) {
-            this.escritor.adicionarLinha(`} else {`);
+        if (no.senaoBloco) {
+            this.escritor.adicionarLinha("} else {");
             this.escritor.indentar();
-            this.visitar(no.senao);
+            this.visitar(no.senaoBloco);
             this.escritor.removerIndentacao();
         }
-        this.escritor.adicionarLinha(`}`);
+        this.escritor.adicionarLinha("}");
     }
 
     visitarEnquanto(no) {
-        const condicao = this.visitar(no.condicao);
-        this.escritor.adicionarLinha(`while (${condicao}) {`);
+        this.escritor.adicionarLinha(`while (${this.visitar(no.condicao)}) {`);
         this.escritor.indentar();
         this.visitar(no.corpo);
         this.escritor.removerIndentacao();
-        this.escritor.adicionarLinha(`}`);
+        this.escritor.adicionarLinha("}");
     }
 
     visitarPara(no) {
-        const inicializacao = this.visitar(no.inicializacao);
-        const condicao = this.visitar(no.condicao);
-        const incremento = this.visitar(no.incremento);
-        this.escritor.adicionarLinha(`for (${inicializacao}; ${condicao}; ${incremento}) {`);
+        // Converte para for loop padrão JS
+        // Para JS, a inicialização e incremento são expressões, não declarações no Mapler AST atual
+        // Mas o nó Para tem: inicializacao (Atribuicao), condicao (Binario), incremento (Atribuicao)
+        const init = this.visitar(no.inicializacao); // i = 0
+        const cond = this.visitar(no.condicao);      // i <= 10
+        const inc = this.visitar(no.incremento);     // i = i + 1
+        
+        // Remove os ponto-virgula que o 'visitarAtribuicao' nao gera, mas o for precisa
+        this.escritor.adicionarLinha(`for (${init}; ${cond}; ${inc}) {`);
         this.escritor.indentar();
         this.visitar(no.corpo);
         this.escritor.removerIndentacao();
-        this.escritor.adicionarLinha(`}`);
+        this.escritor.adicionarLinha("}");
     }
-
+    
     visitarRepita(no) {
-        this.escritor.adicionarLinha(`do {`);
+        this.escritor.adicionarLinha("do {");
         this.escritor.indentar();
         this.visitar(no.corpo);
         this.escritor.removerIndentacao();
-        const condicao = this.visitar(no.condicao);
-        this.escritor.adicionarLinha(`} while (!(${condicao}));`);
+        this.escritor.adicionarLinha(`} while (!(${this.visitar(no.condicao)}));`);
     }
 
-    // --- MÉTODOS DE VISITAÇÃO: EXPRESSÕES ---
+    visitarRetorne(no) {
+        const val = no.valor ? this.visitar(no.valor) : "";
+        this.escritor.adicionarLinha(`return ${val};`);
+    }
 
     visitarChamadaModulo(no) {
-        return `${no.nome.lexema}()`;
+        // Remova o this.escritor.adicionarLinha...
+        return `await ${no.identificador.lexema}()`; // Retorne apenas o texto
     }
+    // --- EXPRESSÕES ---
 
-    visitarAtribuicao(no) {
-        const valor = this.visitar(no.valor);
-        return `${no.nome.lexema} = ${valor}`;
-    }
+    visitarAtribuicao(no) { return `${no.nome.lexema} = ${this.visitar(no.valor)}`; }
     
-    visitarAtribuicaoArray(no) {
-        const indices = no.indices.map(idx => this.visitar(idx)).join('][');
-        const valor = this.visitar(no.valor);
-        return `${no.nome.lexema}[${indices}] = ${valor}`;
-    }
-
     visitarBinario(no) {
-        const esquerda = this.visitar(no.esquerda);
-        const operador = this.operadores.get(no.operador.tipo) || '??';
-        const direita = this.visitar(no.direita);
-        return `(${esquerda} ${operador} ${direita})`;
-    }
-
-    visitarLogico(no) {
-        const esquerda = this.visitar(no.esquerda);
-        const operador = this.operadores.get(no.operador.tipo) || '??';
-        const direita = this.visitar(no.direita);
-        return `(${esquerda} ${operador} ${direita})`;
-    }
-
-    visitarUnario(no) {
-        const operador = this.operadores.get(no.operador.tipo) || '??';
-        const direita = this.visitar(no.direita);
-        return `${operador}(${direita})`;
-    }
-
-    visitarExpParentizada(no) {
-        const expressao = this.visitar(no.grupo.expressao);
-        return `(${expressao})`;
-    }
-
-    visitarVariavel(no) {
-        return no.nome.lexema;
-    }
-    
-    visitarVariavelArray(no) {
-        const indices = no.indices.map(idx => this.visitar(idx)).join('][');
-        return `${no.nome.lexema}[${indices}]`;
+        return `(${this.visitar(no.esquerda)} ${this.operadores.get(no.operador.tipo)} ${this.visitar(no.direita)})`;
     }
 
     visitarLiteral(no) {
-        if (typeof no.valor === 'string') {
-            return `"${no.valor}"`;
-        }
-        return no.valor.toString();
+        if (typeof no.valor === 'string') return `"${no.valor}"`;
+        return no.valor;
+    }
+
+    visitarVariavel(no) { return no.nome.lexema; }
+
+    visitarChamada(no) {
+        const args = no.argumentos.map(a => this.visitar(a)).join(", ");
+        return `await ${no.callee.nome.lexema}(${args})`;
+    }
+    
+    visitarLogico(no) { return this.visitarBinario(no); }
+    visitarUnario(no) { return `${this.operadores.get(no.operador.tipo)}(${this.visitar(no.direita)})`; }
+    visitarExpParentizada(no) { return `(${this.visitar(no.grupo.expressao)})`; }
+    
+    visitarVariavelArray(no) {
+        const idx = no.indices.map(i => `[${this.visitar(i)}]`).join("");
+        return `${no.nome.lexema}${idx}`;
+    }
+    visitarAtribuicaoArray(no) {
+        const idx = no.indices.map(i => `[${this.visitar(i)}]`).join("");
+        return `${no.nome.lexema}${idx} = ${this.visitar(no.valor)}`;
     }
 }

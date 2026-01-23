@@ -1,3 +1,5 @@
+// declaracao.js - Com suporte ao Padrão Visitor
+
 export class Programa {
   constructor(linha, variaveis, corpo, modulos, fim) {
     this.tipo = 'Programa';
@@ -7,6 +9,9 @@ export class Programa {
     this.modulos = modulos;
     this.fim = fim;
   }
+  aceitar(visitante) {
+    return visitante.visitarPrograma(this);
+  }
 }
 
 export class Fim {
@@ -15,14 +20,30 @@ export class Fim {
     this.linha = linha;
     this.token = token;
   }
+  aceitar(visitante) {
+    return visitante.visitarFim(this);
+  }
 }
 
-// Esta é a versão correta da classe Ler que nosso parser usa
 export class Ler {
   constructor(linha, variavel) {
     this.tipo = 'Ler';
     this.linha = linha;
-    this.variavel = variavel; // A variável que receberá o valor lido
+    this.variavel = variavel; 
+  }
+  aceitar(visitante) {
+    return visitante.visitarLer(this);
+  }
+}
+
+export class Escreva {
+  constructor(linha, expressoes) {
+    this.tipo = 'Escreva';
+    this.linha = linha;
+    this.expressoes = expressoes;
+  }
+  aceitar(visitante) {
+    return visitante.visitarEscreva(this);
   }
 }
 
@@ -34,48 +55,19 @@ export class Var {
     this.tipoDado = tipo;
     this.dimensoes = dimensoes;
   }
+  aceitar(visitante) {
+    return visitante.visitarVar(this);
+  }
 }
 
 export class VarDeclaracoes {
   constructor(linha, variaveis) {
     this.tipo = 'VarDeclaracoes';
     this.linha = linha;
-    this.variaveis = variaveis; // lista de Var
+    this.variaveis = variaveis; 
   }
-}
-
-export class VariavelArray {
-  constructor(linha, nome, index) {
-    this.tipo = 'VariavelArray';
-    this.linha = linha;
-    this.nome = nome;
-    this.index = index;
-  }
-}
-
-export class AtribuicaoArray {
-  constructor(linha, nome, index, valor) {
-    this.tipo = 'AtribuicaoArray';
-    this.linha = linha;
-    this.nome = nome;
-    this.index = index;
-    this.valor = valor;
-  }
-}
-
-export class Escreva {
-  constructor(linha, expressoes) {
-    this.tipo = 'Escreva';
-    this.linha = linha;
-    this.expressoes = expressoes;
-  }
-}
-
-export class Expressao {
-  constructor(linha, expressao) {
-    this.tipo = 'Expressao';
-    this.linha = linha;
-    this.expressao = expressao;
+  aceitar(visitante) {
+    return visitante.visitarVarDeclaracoes(this);
   }
 }
 
@@ -85,15 +77,21 @@ export class Bloco {
     this.linha = linha;
     this.declaracoes = declaracoes;
   }
+  aceitar(visitante) {
+    return visitante.visitarBloco(this);
+  }
 }
 
 export class Se {
-  constructor(linha, condicao, entaoBloco, senaoBloco = null) {
+  constructor(linha, condicao, entaoBloco, senaoBloco) {
     this.tipo = 'Se';
     this.linha = linha;
     this.condicao = condicao;
-    this.entao = entaoBloco;
-    this.senao = senaoBloco;
+    this.entaoBloco = entaoBloco;
+    this.senaoBloco = senaoBloco;
+  }
+  aceitar(visitante) {
+    return visitante.visitarSe(this);
   }
 }
 
@@ -104,16 +102,22 @@ export class Enquanto {
     this.condicao = condicao;
     this.corpo = corpo;
   }
+  aceitar(visitante) {
+    return visitante.visitarEnquanto(this);
+  }
 }
 
 export class Para {
   constructor(linha, inicializacao, condicao, incremento, corpo) {
     this.tipo = 'Para';
     this.linha = linha;
-    this.inicializacao = inicializacao;
+    this.inicializacao = inicializacao; // Geralmente uma Atribuicao
     this.condicao = condicao;
-    this.incremento = incremento;
+    this.incremento = incremento; // Geralmente uma Atribuicao
     this.corpo = corpo;
+  }
+  aceitar(visitante) {
+    return visitante.visitarPara(this);
   }
 }
 
@@ -124,41 +128,44 @@ export class Repita {
     this.corpo = corpo;
     this.condicao = condicao;
   }
+  aceitar(visitante) {
+    return visitante.visitarRepita(this);
+  }
 }
 
+// Nota: No Java original, Modulo não tem parâmetros no parser.
+// Mantive os parâmetros para suportar a tua evolução, mas o padrão Visitor chama 'visitarModulo'
 export class Modulo {
-  constructor(linha, nome, corpo) {
+  constructor(linha, nome, parametros, corpo) {
     this.tipo = 'Modulo';
     this.linha = linha;
     this.nome = nome;
+    this.parametros = parametros; 
     this.corpo = corpo;
+  }
+  aceitar(visitante) {
+    return visitante.visitarModulo(this);
   }
 }
 
 export class ChamadaModulo {
-  constructor(linha, nome) {
+  constructor(linha, identificador) {
     this.tipo = 'ChamadaModulo';
     this.linha = linha;
-    this.nome = nome;
+    this.identificador = identificador; // Token
+  }
+  aceitar(visitante) {
+    return visitante.visitarChamadaModulo(this);
   }
 }
 
-// ✅ Exporte tudo junto, garantindo que 'Ler' só aparece uma vez.
-export const Decl = {
-  Programa,
-  Fim,
-  Var,
-  VarDeclaracoes,
-  VariavelArray,
-  AtribuicaoArray,
-  Escreva,
-  Ler,
-  Expressao,
-  Bloco,
-  Se,
-  Enquanto,
-  Para,
-  Repita,
-  Modulo,
-  ChamadaModulo
-};
+export class Retorne {
+  constructor(linha, valor) {
+    this.tipo = 'Retorne';
+    this.linha = linha;
+    this.valor = valor; 
+  }
+  aceitar(visitante) {
+    return visitante.visitarRetorne(this);
+  }
+}

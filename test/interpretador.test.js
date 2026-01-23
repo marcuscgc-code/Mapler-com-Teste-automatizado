@@ -4,9 +4,8 @@ import { AnalisadorLexico } from '../lexico.js';
 import { AnalisadorSintatico } from '../sintatico.js';
 import { EventosService } from '../eventosService.js';
 
-// Função auxiliar para não repetir código. Ela executa o pipeline completo.
 async function executarCodigo(codigo) {
-    const mockCallback = jest.fn(); // Cria um "espião" para observar os eventos
+    const mockCallback = jest.fn();
     const eventos = new EventosService(mockCallback);
     const lexico = new AnalisadorLexico(eventos);
     const sintatico = new AnalisadorSintatico(eventos);
@@ -15,10 +14,10 @@ async function executarCodigo(codigo) {
     const tokens = lexico.scanTokens(codigo);
     const ast = sintatico.parse(tokens);
     
-    // Como o 'interpretar' agora é assíncrono, precisamos usar 'await'
+    if (!ast) throw new Error("Erro de Sintaxe no Teste (AST Nula)");
+
     await interpretador.interpretar(ast);
 
-    // Retornamos o espião para que o teste possa verificar o que aconteceu
     return mockCallback;
 }
 
@@ -29,7 +28,7 @@ describe('Interpretador - Banco de Testes Automatizado', () => {
             variaveis
                 resultado: inteiro;
             inicio
-                resultado <- 5 + 2 * 3; // = 11
+                resultado <- 5 + 2 * 3; 
                 escrever "Resultado: ", resultado;
             fim.
         `;
@@ -75,14 +74,34 @@ describe('Interpretador - Banco de Testes Automatizado', () => {
         const codigo = `
             variaveis notas: vetor[4] de real; i: inteiro;
             inicio
-                para i de 0 ate 3 faca
+                // CORREÇÃO: 1 ate 4
+                para i de 1 ate 4 faca
                     notas[i] <- i + 5.0;
                 fim para;
-                escrever notas[2]; // Deve ser 2 + 5.0 = 7
+                escrever notas[3]; 
             fim.
         `;
+        // i=3 -> 3+5 = 8
         const mockSaida = await executarCodigo(codigo);
-        expect(mockSaida).toHaveBeenCalledWith("ESCREVER", "7");
+        expect(mockSaida).toHaveBeenCalledWith("ESCREVER", "8");
     });
 
+    it('Teste 7: Deve executar Módulos (Procedures) corretamente', async () => {
+        const codigo = `
+            variaveis 
+                msg: cadeia;
+                imprimir: modulo;
+            inicio
+                msg <- "Ola Mundo";
+                imprimir;
+            fim.
+
+            modulo imprimir
+            inicio
+                escrever msg;
+            fim modulo; // <--- CORREÇÃO: 'fim modulo'
+        `;
+        const mockSaida = await executarCodigo(codigo);
+        expect(mockSaida).toHaveBeenCalledWith("ESCREVER", "Ola Mundo");
+    });
 });
