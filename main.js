@@ -322,7 +322,15 @@ async function executeFromAST() {
     await window.interpretadorAtual.interpretar(state.ast);
     eventosService.notificar("INTERPRETACAO_CONCLUIDA", "Sucesso");
   } catch (e) {
-    eventosService.notificar("ERRO", e);
+    // Correção C1 (auditoria pré-deploy): evita duplicar na interface um
+    // erro que o próprio Interpretador já notificou e já registrou no
+    // console (ver analisador/Interpretador.js:erro). Só notifica aqui
+    // o que chegar sem essa marca — rede de segurança para um erro
+    // inesperado que não tenha passado por lá.
+    if (!(e && e.jaNotificado)) {
+      console.error("Execução interrompida (erro não notificado):", e);
+      eventosService.notificar("ERRO", (e && e.message) ? e.message : e);
+    }
   } finally {
     window.interpretadorAtual = null;
   }

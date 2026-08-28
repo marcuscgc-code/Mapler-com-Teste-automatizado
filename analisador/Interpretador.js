@@ -74,6 +74,11 @@ export class Interpretador {
       }
     } catch (erro) {
       if (erro.tipo === "RETORNO_FUNCAO") return;
+      // Correção C1 (auditoria pré-deploy): se o erro já foi notificado
+      // e logado por this.erro() (ex.: lançado de dentro de um método
+      // visitarX, como visitarLer), apenas propaga — sem chamar
+      // this.erro() de novo, o que duplicaria a notificação e o log.
+      if (erro && erro.jaNotificado) throw erro;
       this.erro(erro.message || erro);
     }
   }
@@ -251,6 +256,15 @@ export class Interpretador {
 
     // O valor vem do navegador sempre como string (ex: "10")
     const valorLido = await promiseDoInput;
+
+    // Correção B5 (auditoria pré-deploy): prompt() retorna null quando o
+    // usuário cancela a caixa de entrada. Sem esta checagem, o código
+    // abaixo chamaria valorLido.trim() sobre null e lançaria um TypeError
+    // não controlado. Trata como um erro de execução normal.
+    if (valorLido === null || valorLido === undefined) {
+      this.erro("Leitura cancelada pelo usuário.");
+      return;
+    }
 
     // --- 1. Lógica de Inferência de Tipo (Mantida do teu código) ---
     let valorConvertido = valorLido;
@@ -430,6 +444,13 @@ export class Interpretador {
     if (this.eventosService) {
       this.eventosService.notificar("ERRO", mensagem);
     }
-    throw new Error(mensagem);
+    // Correção C1 (auditoria pré-deploy): marca a exceção como "já
+    // notificada" (mensagem já publicada no EventosService e já
+    // registrada no console, acima). Quem capturar esta exceção mais
+    // adiante (ex.: main.js:executeFromAST) usa esta marca para não
+    // notificar/logar o mesmo erro pela segunda vez.
+    const erroNotificado = new Error(mensagem);
+    erroNotificado.jaNotificado = true;
+    throw erroNotificado;
   }
 }
