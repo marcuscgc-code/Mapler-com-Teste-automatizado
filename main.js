@@ -26,6 +26,42 @@ function invalidarAstAoEditar() {
   state.convertedCode = null;
 }
 
+// Autocomplete de palavras-chave (etapa 2, risco baixo): lista estática
+// espelhando lexico.js:AnalisadorLexico.keywords. Não inclui '..' (não é
+// uma palavra, é o operador de intervalo). Não deriva do lexer em tempo
+// de execução — se o lexer ganhar novas palavras-chave no futuro, esta
+// lista precisa ser atualizada manualmente.
+const MAPLER_PALAVRAS_CHAVE = [
+  'e', 'ou', 'nao', 'verdadeiro', 'falso', 'se', 'entao', 'caso', 'senao',
+  'faca', 'enquanto', 'repita', 'para', 'de', 'ate', 'passo', 'escrever',
+  'ler', 'retorne', 'variaveis', 'inicio', 'fim', 'inteiro', 'real',
+  'logico', 'cadeia', 'caractere', 'modulo', 'vetor'
+];
+
+function hintMapler(cm) {
+  const cursor = cm.getCursor();
+  const linhaAteCursor = cm.getLine(cursor.line).slice(0, cursor.ch);
+  const prefixo = (linhaAteCursor.match(/[a-zA-Z]*$/) || [''])[0];
+  const inicioPrefixo = cursor.ch - prefixo.length;
+  // Comparação case-sensitive de propósito: as palavras-chave do Mapler
+  // só existem em minúsculas no lexer real (lexico.js compara o texto
+  // exato contra o mapa de keywords).
+  const sugestoes = MAPLER_PALAVRAS_CHAVE.filter((p) => p.indexOf(prefixo) === 0);
+  return {
+    list: sugestoes,
+    from: window.CodeMirror.Pos(cursor.line, inicioPrefixo),
+    to: cursor
+  };
+}
+
+// Salvaguarda: só chama showHint se o addon show-hint realmente carregou
+// (ex.: CDN indisponível). Sem isso, o editor continua funcionando
+// normalmente, só sem autocomplete.
+function mostrarAutocompleteMapler(cm) {
+  if (!window.CodeMirror || typeof window.CodeMirror.showHint !== 'function') return;
+  window.CodeMirror.showHint(cm, hintMapler, { completeSingle: false });
+}
+
 const ui = {
   editor: document.getElementById('codigoPortugol'),
   console: document.getElementById('saidaConsole'),
@@ -176,13 +212,38 @@ function initializeEditor() {
     // Etapa 1 (melhorias de editor, risco mínimo): addons oficiais do
     // CodeMirror 5.65.16, carregados em novoDeing.html.
     matchBrackets: true,
-    autoCloseBrackets: true
+    autoCloseBrackets: true,
+    // Etapa 2: Ctrl+Espaço aciona o autocomplete manualmente, mesmo com
+    // 0 ou 1 letra digitada (sem o mínimo de 2 exigido no gatilho automático).
+    extraKeys: {
+      'Ctrl-Space': function (cm) {
+        mostrarAutocompleteMapler(cm);
+      }
+    }
   });
 
   // Correção B6: qualquer edição no código após a AST já ter sido
   // gerada invalida o estado, forçando nova análise antes de
   // Executar/Transpilar novamente.
   editorInstance.on('change', invalidarAstAoEditar);
+
+  // Etapa 2: autocomplete automático, só dispara com 2+ letras digitadas
+  // em sequência real do usuário (nunca para colagem, undo/redo, inserção
+  // da própria sugestão, ou qualquer alteração programática).
+  editorInstance.on('inputRead', function (cm, mudanca) {
+    if (!mudanca || mudanca.origin !== '+input') return;
+    if (!mudanca.text || mudanca.text.length !== 1) return;
+
+    const caractereDigitado = mudanca.text[0];
+    if (!/^[a-zA-Z]$/.test(caractereDigitado)) return;
+
+    const cursor = cm.getCursor();
+    const linhaAteCursor = cm.getLine(cursor.line).slice(0, cursor.ch);
+    const prefixoAtual = (linhaAteCursor.match(/[a-zA-Z]*$/) || [''])[0];
+    if (prefixoAtual.length < 2) return;
+
+    mostrarAutocompleteMapler(cm);
+  });
 }
 
 function initializeOutputEditor() {
