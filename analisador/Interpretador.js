@@ -2,7 +2,7 @@
 
 import { Vetor } from "../vetor.js";
 import { Ambiente } from "../ambiente.js";
-import { obterTipoDoValor, converterInputString } from "../checadorTipos.js";
+//import { obterTipoDoValor, converterInputString } from "../checadorTipos.js";
 import { TiposToken } from "../tiposToken.js";
 
 // Classe auxiliar para guardar a definição de um módulo e torná-lo "chamável"
@@ -221,7 +221,22 @@ export class Interpretador {
 
   async visitarPara(declaracao) {
     await this.avaliar(declaracao.inicializacao);
-    while (await this.avaliar(declaracao.condicao)) {
+    
+    // Avalia o limite uma única vez no início
+    const limiteValor = await this.avaliar(declaracao.condicao.direita);
+    const varNomeToken = declaracao.inicializacao.nome;
+    const op = declaracao.condicao.operador.tipo;
+
+    const verificarCondicao = () => {
+      const valorAtual = this.ambiente.obter(varNomeToken);
+      if (op === TiposToken.MAIOR_IGUAL) {
+        return valorAtual >= limiteValor;
+      } else {
+        return valorAtual <= limiteValor;
+      }
+    };
+
+    while (verificarCondicao()) {
       await this.executar(declaracao.corpo);
       await this.avaliar(declaracao.incremento);
     }
@@ -354,6 +369,8 @@ export class Interpretador {
         return esquerda < direita;
       case TiposToken.MAIOR_IGUAL:
         return esquerda >= direita;
+      case TiposToken.POTENCIA:
+        return Math.pow(esquerda, direita);
       case TiposToken.MENOR_IGUAL:
         return esquerda <= direita;
       default:

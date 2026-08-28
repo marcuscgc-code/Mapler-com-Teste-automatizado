@@ -152,22 +152,38 @@ export class AnalisadorSintatico {
     const variaveisDeclaradas = [];
 
     // Lógica para Vetor
+  // No seu arquivo sintatico.js, dentro de declaracaoVariaveis:
+
+    // Lógica para Vetor
     if (this.isTokenTypeIgualA(TiposToken.TIPO_VETOR)) {
-        this.consumirToken(TiposToken.ESQ_COLCHETE, 'Esperado "[" apos "vetor".');
-        const dimensoes = [];
-        do { 
-            const valor = this.consumirToken(TiposToken.INTEIRO, 'Esperado tamanho da dimensao.');
-            dimensoes.push(valor.literal);
-        } while(this.isTokenTypeIgualA(TiposToken.VIRGULA));
         
-        this.consumirToken(TiposToken.DIR_COLCHETE, 'Esperado "]".');
+        const dimensoes = [];
+
+        // LOOP PARA LER MÚLTIPLAS DIMENSÕES: [3][3]
+        // O "do-while" garante que lemos pelo menos um [X]
+        do {
+             this.consumirToken(TiposToken.ESQ_COLCHETE, 'Esperado "[" apos "vetor" ou dimensao.');
+             
+             // Lê o tamanho (ex: 3)
+             const valor = this.consumirToken(TiposToken.INTEIRO, 'Esperado tamanho da dimensao.');
+             dimensoes.push(valor.literal);
+             
+             this.consumirToken(TiposToken.DIR_COLCHETE, 'Esperado "]".');
+             
+        // Se o próximo token for outro '[', continua no loop
+        } while(this.checar(TiposToken.ESQ_COLCHETE));
+        
         this.consumirToken(TiposToken.DE, 'Esperado "de".');
         
         const tipoDoVetor = this.tipoDado();
         for (const nome of nomes) {
             variaveisDeclaradas.push(new Decl.Var(nome.linha, nome, tipoDoVetor, dimensoes));
         }
-    } else { 
+    } 
+    // else { ... (o resto do código para Tipo Simples mantém-se igual) }
+    
+    
+    else { 
         // Tipo Simples
         const tipo = this.tipoDado();
         for (const nome of nomes) {
@@ -468,6 +484,7 @@ export class AnalisadorSintatico {
     return expr;
   }
   
+  //parou aqui
   multiplicacao() {
     let expr = this.unario();
     while (this.isTokenTypeIgualA(TiposToken.ASTERISCO, TiposToken.BARRA, TiposToken.RESTO, TiposToken.POTENCIA)) {
@@ -487,12 +504,14 @@ export class AnalisadorSintatico {
     return this.primario();
   }
   
+
+// Substitua o método primario() por este:
   primario() {
-    // Identificador (Variavel, Vetor ou Chamada)
+    // 1. Identificador (Variavel, Vetor ou Chamada)
     if (this.isTokenTypeIgualA(TiposToken.IDENTIFICADOR)) {
       const nome = this.anterior();
   
-      // Chamada de função: minhaFuncao(arg1)
+      // A. Chamada de função: minhaFuncao(arg1)
       if (this.isTokenTypeIgualA(TiposToken.ESQ_PARENTESES)) {
         const argumentos = [];
         if (!this.checar(TiposToken.DIR_PARENTESES)) {
@@ -502,25 +521,28 @@ export class AnalisadorSintatico {
         }
         this.consumirToken(TiposToken.DIR_PARENTESES, 'Esperado ")"');
         
-        // Retorna Expressão de Chamada
         return new Expr.Chamada(nome.linha, new Expr.Variavel(nome.linha, nome), argumentos);
       }
   
-      // Acesso a Array: vetor[i]
-      if (this.isTokenTypeIgualA(TiposToken.ESQ_COLCHETE)) {
+      // B. Acesso a Array: vetor[i] ou matriz[i][j] (CORREÇÃO AQUI!)
+      if (this.checar(TiposToken.ESQ_COLCHETE)) {
         const indices = [];
+        
+        // Loop para ler múltiplas dimensões: [i][j]
         do {
-          indices.push(this.ou());
-        } while (this.isTokenTypeIgualA(TiposToken.VIRGULA));
-        this.consumirToken(TiposToken.DIR_COLCHETE, 'Esperado "]"');
+            this.consumirToken(TiposToken.ESQ_COLCHETE, 'Esperado "["');
+            indices.push(this.expressao()); // Lê o índice (pode ser conta: i+1)
+            this.consumirToken(TiposToken.DIR_COLCHETE, 'Esperado "]"');
+        } while (this.checar(TiposToken.ESQ_COLCHETE)); // Continua se houver outro '['
+        
         return new Expr.VariavelArray(nome.linha, nome, indices);
       }
   
-      // Variavel Simples
+      // C. Variavel Simples
       return new Expr.Variavel(nome.linha, nome);
     }
   
-    // Literais
+    // 2. Literais
     if (this.isTokenTypeIgualA(TiposToken.VERDADEIRO)) return new Expr.Literal(this.anterior().linha, true, this.anterior());
     if (this.isTokenTypeIgualA(TiposToken.FALSO)) return new Expr.Literal(this.anterior().linha, false, this.anterior());
     if (this.isTokenTypeIgualA(TiposToken.INTEIRO, TiposToken.REAL, TiposToken.CADEIA, TiposToken.CARACTERE)) {
@@ -528,16 +550,15 @@ export class AnalisadorSintatico {
       return new Expr.Literal(token.linha, token.literal, token);
     }
   
-    // Agrupamento ( )
+    // 3. Agrupamento ( )
     if (this.isTokenTypeIgualA(TiposToken.ESQ_PARENTESES)) {
       const expr = this.expressao();
       this.consumirToken(TiposToken.DIR_PARENTESES, 'Esperado ")"');
       return new Expr.ExpParentizada(this.anterior().linha, new Expr.Grupo(this.anterior().linha, expr));
     }
   
-    throw this.erro(this.espiar(), 'Esperado expressão.');
+    throw this.erro(this.espiar(), 'Esperado expressão (variável, número, etc).');
   }
-
   // ==========================================================
   // 4. HELPERS E UTILITÁRIOS
   // ==========================================================

@@ -1,55 +1,337 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-  <meta charset="UTF-8" />
-  <title>Interpretador Portugol</title>
-  <style>
-    body { font-family: sans-serif; padding: 2rem; background: #f9f9f9; }
-    textarea { width: 100%; height: 180px; font-family: monospace; font-size: 16px; }
-    button { padding: 0.6rem 1.2rem; font-size: 16px; margin-top: 1rem; }
-    pre { background: #fff; padding: 1rem; border: 1px solid #ccc; margin-top: 1rem; overflow: auto; }
-  </style>
-</head>
-<body>
-  <h1>Interpretador Portugol → AST</h1>
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="MAPLER - Interpretador Portugol" />
 
-  <textarea id="codigoPortugol">
-inicio          
-    exemplo;     
-fim.             
-modulo exemplo
-    variaveis
-        a, b: inteiro;
-    inicio
-        a <- 10;
-        b <- a + 5;
-        escrever b;
-    fim modulo;
-</textarea>
+    <link
+      rel="stylesheet"
+      href="https://portugol.sourceforge.io/assets/css/bootstrap.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://portugol.sourceforge.io/assets/css/styles.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://portugol.sourceforge.io/assets/css/header.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://portugol.sourceforge.io/assets/css/footer.css"
+    />
+    <link
+      rel="shortcut icon"
+      href="https://portugol.sourceforge.io/assets/images/favicon.ico"
+    />
 
-  <br>
-  <button id="interpretarBtn">Interpretar</button>
-  <button id="executarBtn">Executar</button>
-  <button id="transpilarBtn">Transpilador JavaScript</button>
-  <button id="transpilarPythonBtn">Transpilador Python</button>
-  <button id="transpilarCBtn">Transpilador C</button>
-  <button id="transpilarJavaBtn">Transpilador Java</button>
-  <h2>Código Mapler Gerado:</h2>
-  <h2>AST:</h2>
-  <pre id="saida"></pre>
+    <title>Mapler - Interpretador Portugol</title>
 
-  <!-- Saída do interpretador -->
-  <div id="saidaConsole" style="margin-top:20px; padding:10px; background:#f0f0f0; border-radius:5px;"></div>
-  <h2>Código JavaScript Gerado:</h2>
-  <pre id="saidaCodigoJS"></pre>
-  <h2>Código Python Gerado:</h2>
-   <pre id="saidaCodigoPython"></pre>
-  <h2>Código C Gerado:</h2>
-  <pre id="saidaCodigoC"></pre>
-  <h2>Código Java Gerado:</h2>
-  <pre id="saidaCodigoJava"></pre>
+    <style>
+      .workspace-wrapper {
+        margin: 40px auto;
+        padding: 0 20px;
+        display: flex;
+        gap: 15px;
+      }
 
-  <!-- Importar o main.js -->
-  <script type="module" src="./main.js"></script>
-</body>
+      /* Sidebar */
+      .sidebar-tools {
+        width: 70px;
+        background-color: #343a40;
+        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px 0;
+        gap: 15px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        height: fit-content;
+      }
+
+      .tool-btn {
+        width: 45px;
+        height: 45px;
+        border-radius: 8px;
+        border: none;
+        background-color: #495057;
+        color: white;
+        font-size: 1.2rem;
+        transition: 0.3s;
+        cursor: pointer;
+      }
+
+      .tool-btn:hover {
+        background-color: #6c757d;
+      }
+
+      .main-content-area {
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+      }
+
+      /* Chats com Altura Fixa Padrão */
+      .chats-row {
+        display: flex;
+        background-color: #d1d1d1;
+        border-radius: 12px;
+        border: 2px solid #bcbcbc;
+        overflow: hidden;
+        height: 400px; /* Altura padrão fixa */
+      }
+
+      .chat-section {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        padding: 15px;
+      }
+      .v-divider {
+        width: 2px;
+        background-color: #bcbcbc;
+      }
+
+      .code-box {
+        width: 100%;
+        height: 100%;
+        background: transparent;
+        border: none;
+        color: #333;
+        font-family: "Courier New", Courier, monospace;
+        outline: none;
+        white-space: pre-wrap;
+        overflow-y: auto; /* Rolagem interna */
+      }
+
+      /* Terminal com Altura Fixa */
+      .terminal-area {
+        height: 200px; /* Altura padrão fixa */
+        background-color: #2b2b2b;
+        border-radius: 12px;
+        padding: 15px;
+        color: #00ff00;
+        font-family: "Courier New", Courier, monospace;
+        box-shadow: inset 0 0 10px #000;
+        overflow-y: auto;
+      }
+
+      .terminal-header {
+        color: #aaa;
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        margin-bottom: 5px;
+        border-bottom: 1px solid #444;
+      }
+
+      .area-label {
+        font-weight: bold;
+        color: #555;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <header>
+      <nav class="navbar navbar-expand-lg navbar-dark p-3" id="cabecalho">
+        <div class="container-fluid">
+          <a href="https://portugol.sourceforge.io/" class="navbar-brand">
+            <img
+              src="https://portugol.sourceforge.io/assets/images/mapler-logo.png"
+              alt="Logo"
+              width="40px"
+            />
+          </a>
+          <a href="https://portugol.sourceforge.io/" class="navbar-brand"
+            ><strong>MAPLER</strong></a
+          >
+          <div class="collapse navbar-collapse" id="navbarSupportedContent">
+            <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+              <li class="nav-item"><a class="nav-link" href="#">Sobre</a></li>
+              <li class="nav-item">
+                <a class="nav-link" href="#">Download</a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main>
+      <div class="workspace-wrapper">
+        <aside class="sidebar-tools">
+          <button class="tool-btn" id="interpretarBtn" title="Interpretar">
+            📄
+          </button>
+          <button class="tool-btn" id="transpilarBtn" title="JavaScript">
+            💾
+          </button>
+          <hr style="width: 60%; border-color: #555" />
+          <button
+            class="tool-btn"
+            id="transpilarPythonBtn"
+            title="Python"
+            style="color: #ffd43b"
+          >
+            ▶
+          </button>
+          <button class="tool-btn" id="transpilarCBtn" title="C">🧹</button>
+          <button class="tool-btn" id="transpilarJavaBtn" title="Java">
+            ⚙️
+          </button>
+          <button
+            class="tool-btn"
+            id="executarBtn"
+            title="Executar"
+            style="color: #28a745"
+          >
+            🚀
+          </button>
+        </aside>
+
+        <div class="main-content-area">
+          <div class="chats-row">
+            <section class="chat-section">
+              <div class="area-label">Entrada Portugol</div>
+              <div
+                id="codigoPortugol"
+                class="code-box"
+                contenteditable="true"
+                spellcheck="false"
+              >
+              variaveis
+              m: vetor[3][3] de inteiro;
+              i, j: inteiro;
+          inicio
+              escrever "Gerando Matriz Identidade 3x3...";
+              
+              para i de 0 ate 2 faca
+                  para j de 0 ate 2 faca
+                      se i = j entao
+                          m[i][j] <- 1;
+                      senao
+                          m[i][j] <- 0;
+                      fim se;
+                  fim para;
+              fim para;
+          
+              // Exibir a matriz
+              para i de 0 ate 2 faca
+                  escrever m[i][0], " ", m[i][1], " ", m[i][2];
+              fim para;
+          fim
+          
+              </div>
+            </section>
+
+            <div class="v-divider"></div>
+
+            <section class="chat-section">
+              <div class="area-label">Código Mapler Gerado</div>
+              <pre id="saida" style="display: none"></pre>
+              <pre id="saidaCodigoJS" style="display: none"></pre>
+              <pre id="saidaCodigoPython" style="display: none"></pre>
+              <pre id="saidaCodigoC" style="display: none"></pre>
+              <pre id="saidaCodigoJava" style="display: none"></pre>
+              <div id="displayOutput" class="code-box" style="color: #0056b3">
+                // O resultado aparecerá aqui...
+              </div>
+            </section>
+          </div>
+
+          <div class="terminal-area">
+            <div class="terminal-header">Terminal de Execução</div>
+            <div id="saidaConsole">> Sistema Mapler pronto.</div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="container-fluid p-5">
+      <img
+        src="https://portugol.sourceforge.io/assets/images/logo-branco.png"
+        alt="Logo Branco"
+        width="100px"
+        class="mb-3"
+      />
+      <p>
+        <em>Copyright &copy; 2006-2025</em> Projeto <strong> Mapler</strong> -
+        Interpretador Portugol. Última atualização: Dezembro/2025.
+      </p>
+      <p>
+        Página do Projeto:
+        <a
+          href="https://sourceforge.net/projects/portugol/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-light text-decoration-none"
+        >
+          <strong>sourceforge.net/projects/portugol</strong> </a
+        >.
+      </p>
+      <p>
+        Site desenvolvido por
+        <a
+          href="https://github.com/DavidGomesh"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-light text-decoration-none"
+        >
+          <strong>David Gomesh</strong>
+        </a>
+        ,
+        <a
+          href="https://github.com/EliasRLima"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-light text-decoration-none"
+        >
+          <strong>Elias Lima</strong> </a
+        >.
+      </p>
+    </footer>
+
+    <script>
+      const editorInput = document.getElementById("codigoPortugol");
+      const displayOutput = document.getElementById("displayOutput");
+
+      Object.defineProperty(editorInput, "value", {
+        get: function () {
+          return this.innerText;
+        },
+      });
+
+      document.addEventListener("click", (e) => {
+        const btn = e.target.closest(".tool-btn");
+        if (!btn) return;
+
+        setTimeout(() => {
+          if (btn.id === "transpilarBtn")
+            displayOutput.innerText =
+              document.getElementById("saidaCodigoJS").innerText;
+          else if (btn.id === "transpilarPythonBtn")
+            displayOutput.innerText =
+              document.getElementById("saidaCodigoPython").innerText;
+          else if (btn.id === "transpilarCBtn")
+            displayOutput.innerText =
+              document.getElementById("saidaCodigoC").innerText;
+          else if (btn.id === "transpilarJavaBtn")
+            displayOutput.innerText =
+              document.getElementById("saidaCodigoJava").innerText;
+          else if (btn.id === "interpretarBtn" || btn.id === "executarBtn")
+            displayOutput.innerText =
+              document.getElementById("saida").innerText;
+        }, 150);
+      });
+    </script>
+
+    <script src="https://portugol.sourceforge.io/assets/js/bootstrap.bundle.min.js"></script>
+    <script type="module" src="./main.js"></script>
+  </body>
 </html>

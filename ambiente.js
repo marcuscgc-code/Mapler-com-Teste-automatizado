@@ -1,6 +1,6 @@
 // Arquivo: ambiente.js (Versão com Escopo/Closure)
 
-import { obterTipoDoValor } from './checadorTipos.js'; // Ajuste o path se necessário
+//import { obterTipoDoValor } from './checadorTipos.js'; // Ajuste o path se necessário
 
 export class Ambiente {
   // Agora aceita um ambiente 'pai' (enclosing)

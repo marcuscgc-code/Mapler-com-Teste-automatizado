@@ -169,3 +169,17 @@ export class Retorne {
     return visitante.visitarRetorne(this);
   }
 }
+
+// Adicione isto no declaracao.js
+// export class AtribuicaoArray {
+//     constructor(linha, nome, indices, valor) {
+//         this.linha = linha;
+//         this.nome = nome;       // Token do nome (m)
+//         this.indices = indices; // Lista de expressões ([i], [j])
+//         this.valor = valor;     // O que vai ser guardado (1)
+//     }
+
+//     aceitar(visitante) {
+//         return visitante.visitarAtribuicaoArray(this);
+//     }
+// }
