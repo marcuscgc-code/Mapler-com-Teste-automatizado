@@ -16,6 +16,16 @@ const state = {
   ast: null
 };
 
+// Correção B6 (auditoria pré-deploy): invalida a AST/código convertido
+// sempre que o texto do editor muda, para que "Executar"/"Transpilar"
+// nunca ajam sobre uma versão antiga do código.
+function invalidarAstAoEditar() {
+  state.ast = null;
+  state.astGenerated = false;
+  state.selectedLanguage = null;
+  state.convertedCode = null;
+}
+
 const ui = {
   editor: document.getElementById('codigoPortugol'),
   console: document.getElementById('saidaConsole'),
@@ -147,6 +157,12 @@ const lexico = new AnalisadorLexico(eventosService);
 const sintatico = new AnalisadorSintatico(eventosService);
 
 function initializeEditor() {
+  // Salvaguarda: invalida o estado também na textarea crua, caso o
+  // CodeMirror não carregue (getEditorCode() cai para ui.editor.value).
+  if (ui.editor) {
+    ui.editor.addEventListener('input', invalidarAstAoEditar);
+  }
+
   if (!window.CodeMirror || !ui.editor) return;
 
   editorInstance = window.CodeMirror.fromTextArea(ui.editor, {
@@ -158,6 +174,11 @@ function initializeEditor() {
     lineWrapping: true,
     scrollbarStyle: 'native'
   });
+
+  // Correção B6: qualquer edição no código após a AST já ter sido
+  // gerada invalida o estado, forçando nova análise antes de
+  // Executar/Transpilar novamente.
+  editorInstance.on('change', invalidarAstAoEditar);
 }
 
 function initializeOutputEditor() {
