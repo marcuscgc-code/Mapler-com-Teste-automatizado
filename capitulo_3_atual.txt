@@ -1,0 +1,401 @@
+3.METODOLOGIA
+Este capítulo apresenta os procedimentos metodológicos adotados no desenvolvimento do Mapler Web. A metodologia foi estruturada para articular a fundamentação teórica apresentada no Capítulo 2 com o processo prático de desenvolvimento de uma ferramenta Web client-side voltada à escrita, interpretação e transpilação de algoritmos em Portugol.
+O trabalho partiu da análise do Mapler Desktop, versão anterior do projeto Mapler documentada por Silva (2022), e da adaptação de seus principais conceitos para uma arquitetura executada no navegador. Essa migração envolveu a reimplementação do núcleo de processamento da linguagem em JavaScript, contemplando análise léxica, análise sintática, geração de Árvore de Sintaxe Abstrata (AST), interpretação com gerenciamento de escopo, comunicação por eventos e transpilação para C, Python, Java e JavaScript.
+A metodologia combinou pesquisa bibliográfica, análise documental, recuperação conceitual de software, desenvolvimento tecnológico iterativo e validação técnica. A pesquisa bibliográfica fundamentou os temas relacionados ao ensino de programação, pseudolinguagens, compiladores, interpretadores e tecnologias Web. A análise documental concentrou-se no estudo do Mapler Desktop, com o objetivo de identificar elementos arquiteturais que poderiam ser preservados, adaptados ou substituídos. O desenvolvimento tecnológico correspondeu à implementação do artefato, enquanto a validação técnica foi realizada por meio de testes automatizados, matriz de rastreabilidade e microbenchmarks.
+A organização do capítulo segue uma sequência lógica. Inicialmente, caracteriza-se a pesquisa quanto à natureza, aos objetivos, aos procedimentos técnicos, à abordagem e à delimitação do escopo. Em seguida, descrevem-se os procedimentos metodológicos de desenvolvimento, incluindo a análise do Mapler Desktop, a definição da arquitetura Web client-side, o desenvolvimento iterativo e a adaptação da entrada e saída ao navegador. Na sequência, são apresentados os requisitos funcionais e não funcionais que orientaram a construção do sistema.
+A Figura 6 apresenta uma visão geral dos procedimentos metodológicos adotados no desenvolvimento do Mapler Web. O fluxo foi estruturado em quatro momentos principais: revisão e análise, planejamento da arquitetura, desenvolvimento iterativo e validação técnica. Essa organização permitiu relacionar o problema investigado, as decisões de implementação e os critérios utilizados para avaliação do artefato.
+A Figura X apresenta uma visão geral dos procedimentos metodológicos adotados no desenvolvimento do Mapler Web. 
+
+
+Figura X – Procedimentos metodológicos no desenvolvimento do Mapler Web
+Fonte: Autor (2026)
+3.1 Caracterização da pesquisa e delimitação da  pesquisa
+A caracterização da pesquisa permite delimitar o tipo de investigação realizada e justificar os procedimentos adotados ao longo do trabalho. No caso do Mapler Web, a pesquisa está associada ao desenvolvimento de um artefato computacional aplicado ao contexto educacional, com foco na redução de barreiras técnicas de acesso a ferramentas de apoio ao ensino introdutório de programação.
+Quanto à natureza, esta pesquisa classifica-se como aplicada. Segundo Gil (2010), a pesquisa aplicada busca gerar conhecimentos voltados à solução de problemas concretos. Neste trabalho, o problema concreto está associado à dependência de instalação e configuração de ambientes locais para uso de ferramentas educacionais de Portugol, especialmente em laboratórios, computadores compartilhados ou dispositivos nos quais a instalação de aplicações desktop pode ser limitada.
+Quanto aos objetivos, a pesquisa possui caráter exploratório e descritivo. O caráter exploratório está presente na investigação da viabilidade de adaptar conceitos de um interpretador originalmente concebido para ambiente desktop a uma arquitetura Web client-side. O caráter descritivo manifesta-se na apresentação da arquitetura proposta, dos módulos implementados, dos requisitos, do fluxo de processamento da linguagem e dos critérios utilizados para validação técnica do artefato. Essa classificação está alinhada a Prodanov e Freitas (2013), para quem a pesquisa exploratória busca maior familiaridade com o problema, enquanto a pesquisa descritiva registra e analisa características de determinado objeto de estudo.
+Quanto aos procedimentos técnicos, o trabalho utilizou pesquisa bibliográfica, análise documental, recuperação conceitual de software, desenvolvimento tecnológico e validação técnica. A pesquisa bibliográfica fundamentou a compreensão dos temas relacionados ao ensino de programação, Portugol, interpretadores, transpiladores, AST, padrões de projeto e arquitetura Web. A análise documental concentrou-se na monografia de Silva (2022), utilizada como referência para compreender a versão desktop do Mapler. A recuperação conceitual permitiu identificar quais elementos da versão anterior deveriam ser preservados, adaptados ou substituídos no contexto Web.
+O desenvolvimento tecnológico correspondeu à construção do Mapler Web como artefato de software. Esse processo envolveu a implementação de módulos JavaScript para análise léxica, análise sintática, AST, interpretação, ambiente de execução, comunicação com a interface e transpilação. A validação técnica, por sua vez, foi conduzida por meio de testes automatizados, matriz de rastreabilidade dos requisitos e microbenchmarks do núcleo computacional.
+Quanto à abordagem, a pesquisa caracteriza-se como predominantemente qualitativa, com apoio quantitativo na etapa de validação técnica. A dimensão qualitativa está presente na análise do problema, na definição dos requisitos, na escolha da arquitetura e na descrição das decisões de implementação. O apoio quantitativo ocorre na mensuração de testes automatizados e nos microbenchmarks, utilizados para observar o comportamento do núcleo de processamento em cenários controlados.
+O desenvolvimento do Mapler Web foi realizado no contexto do curso de Bacharelado em Sistemas de Informação do Instituto Federal de Educação, Ciência e Tecnologia do Maranhão. O projeto caracteriza-se como continuidade evolutiva do ecossistema Mapler, tendo como referência a versão desktop previamente desenvolvida para apoiar o ensino de algoritmos por meio do Portugol (SILVA, 2022).
+A delimitação principal deste trabalho concentra-se no desenvolvimento e na validação técnica do núcleo interpretador e da arquitetura Web client-side do Mapler Web. São contemplados neste escopo: análise léxica, análise sintática, geração da AST, interpretação de algoritmos em Portugol, gerenciamento de ambiente e escopo, entrada e saída de dados, transpilação para C, Python, Java e JavaScript, interface Web e validação técnica do núcleo da ferramenta.
+Não fazem parte do escopo desta versão: autenticação de usuários, persistência de códigos em nuvem, banco de dados, gerenciamento de turmas, colaboração em tempo real, integração com ambientes virtuais de aprendizagem, funcionamento offline completo como Progressive Web App (PWA), depuração passo a passo, breakpoints, inspeção visual de variáveis, botão de pausa, botão de parada e transpilador Ruby funcional. Também não foi realizada validação pedagógica com turmas reais; a avaliação conduzida neste trabalho é exclusivamente técnica.
+Além disso, o trabalho pode ser compreendido como uma pesquisa tecnológica, pois envolve a construção e avaliação técnica de um artefato de software voltado à solução de um problema concreto: a redução de barreiras de instalação e configuração no uso de ferramentas educacionais de Portugol. Essa classificação é utilizada de forma complementar à caracterização principal da pesquisa como aplicada, exploratória e descritiva.
+3.2 Procedimentos metodológicos de desenvolvimento
+O desenvolvimento do Mapler Web foi organizado a partir de um conjunto de procedimentos voltados à compreensão do sistema anterior, à definição de uma nova arquitetura tecnológica e à implementação incremental do artefato. Como o projeto parte de uma ferramenta já existente no ecossistema Mapler, a metodologia envolveu a análise de conceitos previamente estabelecidos e sua adaptação às características do navegador.
+A condução do desenvolvimento foi estruturada em quatro etapas principais: análise do Mapler Desktop e recuperação conceitual, definição da arquitetura Web client-side, desenvolvimento iterativo e incremental, e adaptação do modelo de entrada e saída ao navegador. A Figura 7 apresenta a sequência geral desses procedimentos técnicos.
+
+A Figura X apresenta a sequência geral dos procedimentos técnicos adotados no desenvolvimento do Mapler Web.
+
+Figura X – Procedimentos técnicos adotados no desenvolvimento do Mapler Web.
+Fonte: Autor (2026).
+3.2.1 Análise do Mapler Desktop e recuperação conceitual
+A primeira etapa do desenvolvimento consistiu na análise do Mapler Desktop, documentado por Silva (2022). Essa análise teve como objetivo compreender os elementos conceituais e arquiteturais da versão anterior do projeto Mapler, especialmente aqueles relacionados ao processamento da linguagem Portugol, à estrutura do interpretador e à organização da ferramenta como ambiente educacional.
+A análise do Mapler Desktop foi conduzida como um processo de recuperação conceitual de software. Esse procedimento aproxima-se da noção de engenharia reversa proposta por Chikofsky e Cross (1990), entendida como o processo de analisar um sistema existente para identificar seus componentes, relacionamentos e representações em nível mais elevado de abstração. No contexto deste trabalho, entretanto, a recuperação não teve finalidade de cópia direta de código, mas de identificação dos elementos arquiteturais que deveriam ser preservados, adaptados ou substituídos na migração para o ambiente Web.
+Foram observados como elementos de continuidade a organização do processamento em análise léxica, análise sintática, geração de Árvore de Sintaxe Abstrata (AST) e interpretação; o uso do padrão Visitor para percorrer os nós da árvore; a existência de uma estrutura de ambiente para gerenciamento de variáveis e escopos; a comunicação entre núcleo de execução e interface; e a proposta pedagógica de conversão do Portugol para linguagens de programação de alto nível.
+A recuperação conceitual também permitiu identificar aspectos que precisariam ser redesenhados em razão da mudança de plataforma. O Mapler Desktop foi desenvolvido em Java e voltado ao ambiente desktop, enquanto o Mapler Web foi concebido para execução no navegador, com módulos JavaScript e arquitetura client-side. Dessa forma, elementos dependentes da plataforma desktop, como o modelo de interação da interface, a entrada de dados e a forma de comunicação entre o núcleo e a camada visual, precisaram ser adaptados ao contexto Web.
+A migração para o navegador exigiu atenção especial ao modelo de execução do JavaScript. Enquanto aplicações desktop podem utilizar mecanismos bloqueantes próprios da plataforma, aplicações Web precisam considerar o Event Loop, a execução JavaScript, a manipulação da interface, a ausência de threads tradicionais na camada principal do navegador e a necessidade de comunicação assíncrona em determinadas interações (FLANAGAN, 2020). Por isso, o comando de entrada foi redesenhado para funcionar internamente com Promise e async/await, ainda que a interface atual utilize window.prompt(), reconhecido neste trabalho como uma limitação da versão implementada.
+A Figura 8 apresenta, de forma conceitual, a relação entre requisitos, projeto e implementação nos processos de engenharia direta, engenharia reversa, recuperação de projeto e reengenharia. No contexto deste trabalho, a figura é utilizada para apoiar a compreensão da etapa de recuperação conceitual realizada a partir do Mapler Desktop. Essa etapa não teve como finalidade reproduzir diretamente a implementação anterior, mas identificar decisões de projeto, estruturas arquiteturais e elementos de linguagem que poderiam ser preservados, adaptados ou substituídos na construção do Mapler Web.
+
+Figura 8 – Engenharia reversa, recuperação de projeto e reengenharia de sistemas.
+Fonte: Adaptado de Chikofsky e Cross (1990).
+Aplicando essa perspectiva ao desenvolvimento do Mapler Web, a recuperação conceitual foi organizada em três frentes principais. A primeira consistiu no mapeamento da estrutura da AST, considerando a hierarquia de nós responsável por representar comandos, expressões e estruturas de controle da linguagem. A segunda envolveu a identificação das regras gramaticais do Portugol utilizadas no ecossistema Mapler, com o objetivo de orientar a reimplementação da análise léxica e sintática em JavaScript. A terceira concentrou-se no estudo do modelo de execução, especialmente quanto ao gerenciamento de escopo, chamadas de módulos, entrada de dados e comunicação entre o núcleo interpretador e a interface.
+Com isso, a análise do Mapler Desktop forneceu a base conceitual para a construção do Mapler Web. A versão Web preserva a proposta educacional do projeto Mapler e seus principais fundamentos de processamento de linguagem, mas reorganiza sua implementação em JavaScript moderno, com execução no navegador e separação entre núcleo, interface, eventos e transpiladores.
+3.2.2 Definição da arquitetura Web client-side
+A segunda etapa consistiu na definição da arquitetura Web client-side. Essa decisão decorre do objetivo de reduzir a dependência de instalação local de aplicações desktop e permitir que a ferramenta seja executada em navegadores modernos.
+No Mapler Web, o código Portugol digitado pelo usuário é processado localmente pelos módulos JavaScript da aplicação. Desse modo, análise léxica, análise sintática, geração da AST, interpretação e transpilação ocorrem no próprio navegador, sem envio do código para um servidor de execução. Essa escolha diferencia o Mapler Web de arquiteturas server-side, nas quais o código do usuário precisaria ser enviado a um servidor para processamento.
+A arquitetura adotada não inclui backend, banco de dados, autenticação, gerenciamento de usuários ou persistência em nuvem. Essa delimitação foi estabelecida para concentrar o desenvolvimento no núcleo de processamento da linguagem e na validação técnica da execução client-side. Funcionalidades de armazenamento, colaboração, histórico de códigos ou integração com ambientes virtuais de aprendizagem foram reservadas para trabalhos futuros.
+A decisão pela arquitetura client-side também influenciou a organização interna do projeto. O sistema foi estruturado em módulos JavaScript independentes, utilizando ES Modules para separar analisadores, interpretador, ambiente, eventos, AST e transpiladores. Essa modularização favoreceu a manutenção, a testabilidade e a possibilidade de evolução futura.
+3.2.3 Desenvolvimento iterativo e incremental
+O desenvolvimento do Mapler Web foi conduzido de forma iterativa e incremental, com a implementação gradual dos componentes do sistema. Em vez de desenvolver toda a ferramenta de uma única vez, o processo foi dividido em ciclos de construção, teste e refinamento. Essa abordagem é coerente com práticas de Engenharia de Software que recomendam a evolução progressiva de sistemas complexos por meio de incrementos verificáveis (PRESSMAN; MAXIM, 2016; SOMMERVILLE, 2011).
+Inicialmente, foram desenvolvidos os componentes responsáveis pelo reconhecimento lexical da linguagem. Em seguida, avançou-se para o analisador sintático e para a geração da AST. Posteriormente, foram implementados o interpretador, o ambiente de execução, a comunicação por eventos e os transpiladores. Por fim, foram integrados os mecanismos de interface, testes automatizados e microbenchmarks.
+Iteração 1 – Núcleo linguístico: nesta etapa, foram implementados o AnalisadorLexico, no arquivo lexico.js, e o AnalisadorSintatico, no arquivo sintatico.js. O objetivo foi validar a identificação de tokens, a organização das regras de produção e a montagem inicial da AST a partir do código Portugol digitado pelo usuário (AHO et al., 2007; NYSTROM, 2021).
+Iteração 2 – Motor de execução: nesta etapa, foi construída a classe Interpretador, localizada em analisador/Interpretador.js, utilizando o padrão Visitor para percorrer a AST. Também foi desenvolvida a estrutura de ambiente, responsável pelo armazenamento de variáveis, tipos e escopos durante a execução dos algoritmos (GAMMA et al., 1995; SCOTT, 2015).
+Iteração 3 – Controle de fluxo e estruturas de dados: nesta fase, foram adicionados comandos condicionais, laços de repetição, vetores unidimensionais, matrizes bidimensionais, módulos, parâmetros e retorno de valores. Essa etapa ampliou a capacidade expressiva da linguagem suportada pelo Mapler Web, permitindo a execução de algoritmos mais próximos dos utilizados em disciplinas introdutórias de programação (SEBESTA, 2018; SILVA, 2022).
+Iteração 4 – Transpilação e interface: na última etapa, foram implementados os transpiladores para Python, C, Java e JavaScript, além da integração com o editor CodeMirror, com o terminal visual e com o EventosService. Essa fase consolidou a interface Web e permitiu que a mesma AST fosse utilizada tanto para execução quanto para geração de código em linguagens de destino (FLANAGAN, 2020; GAMMA et al., 1995).
+
+Figura 9 – Modelo de desenvolvimento iterativo e incremental.
+Fonte: Adaptado de Pressman e Maxim (2016).
+A Figura 9 apresenta o modelo iterativo e incremental adotado no desenvolvimento do Mapler Web. Cada ciclo envolveu implementação, execução de testes, identificação de falhas e ajustes no núcleo do sistema.. 
+3.2.4 Adaptação da entrada e saída ao navegador
+A adaptação do modelo de entrada e saída foi uma etapa relevante do desenvolvimento, pois o Mapler Web opera em um ambiente diferente da versão desktop. Em aplicações desktop, é comum que a leitura de dados seja tratada por mecanismos bloqueantes ou por recursos da própria plataforma. No navegador, entretanto, bloquear a thread principal pode comprometer a responsividade da interface.
+Por esse motivo, o núcleo do interpretador foi estruturado para lidar com entrada de dados por meio de Promise e async/await. Quando o interpretador encontra um comando de leitura, a execução lógica pode ser suspensa até que um valor seja fornecido. Essa organização permite que o núcleo do sistema seja preparado para uma entrada interativa mais flexível, baseada em terminal HTML.
+Entretanto, a interface atual ainda utiliza window.prompt() para capturar o valor digitado pelo usuário. Esse recurso é funcional, mas bloqueia a interface enquanto a janela nativa permanece aberta. Dessa forma, a metodologia reconhece essa solução como uma limitação da versão atual e como ponto de evolução futura. A arquitetura interna já está organizada para permitir a substituição posterior do prompt por um componente HTML não bloqueante, sem necessidade de reescrever o núcleo do interpretador.
+A saída de dados foi organizada por meio de eventos. Em vez de manipular diretamente elementos HTML dentro do interpretador, o núcleo emite notificações que são tratadas pela camada de interface. Essa separação reduz o acoplamento entre lógica de execução e interface gráfica, tornando o sistema mais modular.
+3.3  Levantamento e especificação de requisitos
+O levantamento de requisitos teve como objetivo definir as funcionalidades esperadas para o Mapler Web e delimitar as características técnicas necessárias ao seu funcionamento. Os requisitos foram definidos a partir da análise do problema, da observação do Mapler Desktop, da fundamentação teórica e das decisões arquiteturais adotadas para a versão Web.
+A especificação de requisitos foi organizada em três grupos: requisitos funcionais, requisitos não funcionais e regras de negócio. Os requisitos funcionais descrevem as funcionalidades que o sistema deve oferecer ao usuário. Os requisitos não funcionais descrevem restrições e atributos de qualidade, como portabilidade, modularidade e execução client-side. As regras de negócio delimitam condições específicas relacionadas ao uso da linguagem, ao fluxo de execução e às limitações assumidas nesta versão.
+
+Figura X – Diagrama de Casos de Uso do Mapler Web.
+Fonte: Autor (2026). 
+
+A Figura 10 apresenta o Diagrama de Casos de Uso do Mapler Web. Sua inclusão nesta seção justifica-se por representar, em nível funcional, as principais interações previstas entre o usuário e a ferramenta, servindo como apoio visual ao levantamento dos requisitos funcionais.
+A análise revela que o sistema não se limita à execução do código (UC3). Diferentemente de IDEs tradicionais, o Mapler Web integra funcionalidades pedagógicas específicas e modulares, destacando-se a Transpilação nativa para múltiplas linguagens (UC8 a UC11). Estas funcionalidades estendem o caso de uso de "Interpretar código" (UC2), permitindo que o usuário compreenda não apenas o resultado do algoritmo, mas também sua estrutura interna e sua equivalência em linguagens de mercado como Python e C.
+
+3.3.1: Requisitos Funcionais
+	Os requisitos funcionais do Mapler Web foram definidos com base nas ações essenciais esperadas de uma IDE educacional para Portugol. Essas ações incluem edição de código, interpretação, execução a partir de AST, entrada e saída de dados, exibição de erros, transpilação e integração com a interface. 
+Quadro 1 – Requisitos funcionais do Mapler Web 
+
+ID
+Requisito
+Descrição Detalhada e Origem
+Situação Metodológica
+RF01
+Permitir edição de código Portugol
+O sistema deve disponibilizar um editor Web para escrita de algoritmos em Portugol
+Implementado 
+RF02
+Realizar Análise léxica
+O sistema deve converter o código-fonte em uma sequência de tokens. 
+Implementado
+RF03
+Realizar Análise sintática
+O sistema deve processar os tokens e verificar a estrutura gramatical do programa
+Implementado
+RF04
+Geração de AST
+O sistema deve produzir uma Árvore de Sintaxe Abstrata como representação intermediária do programa. 
+
+
+Implementado
+RF05
+Armazenamento da AST
+O sistema deve manter a AST em memória para execução ou transpilação posterior.  
+Implementado
+RF06
+Execução a partir da AST
+
+
+O sistema deve interpretar a AST previamente gerada e produzir os efeitos esperados do programa. 
+
+
+Implementado
+RF07
+Exibição de saídas no terminal Web
+
+
+.O sistema deve apresentar mensagens, resultados e erros em uma área de saída da interface. 
+
+
+Implementado
+RF08
+Entrada de dados (comando ler)
+
+
+O sistema deve permitir que o programa solicite valores ao usuário durante a execução. 
+
+
+Parcialmente implementado 
+RF09
+Transpilar para Python 
+O sistema deve gerar código Python a partir da AST. . 
+Implementado 
+RF10 
+Transpilar para C 
+O sistema deve gerar código C a partir da AST. 
+Implementado
+RF11
+Transpilar para Java 
+O sistema deve gerar código Java equivalente a partir da AST. 
+Implementado
+RF12
+Transpilar para JavaScript 
+O sistema deve gerar código JavaScript a partir da AST. 
+Implementado
+RF13
+Transpilar para Ruby 
+O sistema poderá gerar código Ruby a partir da AST em versão futura. . 
+Trabalho Futuro
+RF14
+Depuração passo a passo
+
+
+O sistema poderá possibilitar execução controlada instrução por instrução em versão futura. .
+
+
+Trabalho Futuro
+RF15
+Permitir pausa ou interrupção da execução 
+
+
+O sistema poderá permitir pausar ou interromper programas em execução em versão futura. .
+
+
+Trabalho Futuro
+RF16
+Visualização gráfica da AST
+
+
+O sistema poderá exibir graficamente a AST ao usuário final. 
+. 
+Fora do escopo da versão atual
+
+
+Fonte: Autor (2026).
+A classificação do RF07 como “implementado com limitação” decorre do fato de o núcleo do interpretador estar estruturado com Promise e async/await, enquanto a interface atual ainda utiliza window.prompt() para captura de valores. Assim, a entrada de dados funciona na versão atual, mas sua experiência de uso ainda deve ser aprimorada em versões futuras. 
+
+3.3.2. Requisitos Não-Funcionais (RNF)
+	Os requisitos não funcionais descrevem características de qualidade e restrições técnicas observadas durante o desenvolvimento do Mapler Web. Esses requisitos estão relacionados à portabilidade, modularidade, execução no navegador, organização do código e validação técnica do sistema. 
+Quadro 2 – Requisitos não funcionais do Mapler Web 
+Código
+Requisito
+Descrição
+Status
+RNF01
+Execução no navegador
+O sistema deve funcionar em ambiente Web, sem exigir a instalação local de uma aplicação desktop. 
+.
+Atendido
+RNF02
+Arquitetura client-side
+.O processamento do código Portugol deve ocorrer no dispositivo do usuário, sem backend de execução.  
+
+
+Atendido
+RNF03
+Modularidade
+O sistema deve organizar seus componentes em módulos separados, facilitando manutenção e testes. 
+
+
+Atendido
+RNF04
+Desacoplamento entre núcleo e interface 
+O interpretador não deve depender diretamente dos elementos visuais da página. 
+Atendido
+RNF05
+Compatibilidade com tecnologias Web
+A aplicação deve utilizar HTML, CSS e JavaScript moderno. 
+Atendido
+RNF06
+Validação automatizada 
+O núcleo do sistema deve ser validado por testes automatizados. 
+Atendido
+RNF07
+Baixa latência no núcleo computacional 
+As etapas de análise, interpretação e transpilação devem apresentar tempo adequado nos cenários avaliados.  
+Avaliado por benchmark
+RNF08
+Funcionamento offline completo.
+O sistema deve operar sem conexão após carregamento inicial, com suporte formal à PWA. 
+
+
+Trabalho Futuro
+RNF09
+Persistência de programas
+O sistema deve salvar programas ou histórico do usuário.
+Fora do escopo.
+RNF10
+Validação pedagógica
+O sistema deve ser avaliado em contexto real com estudantes. 
+
+
+Trabalho futuro
+
+
+Fonte: Autor (2026).
+Além desses requisitos, foram definidas regras de negócio para preservar o fluxo correto da aplicação. A execução e a transpilação dependem da geração prévia da AST; erros léxicos ou sintáticos impedem a execução; saídas e erros devem ser comunicados ao terminal Web; a entrada de dados deve suspender a interpretação até que o valor seja informado; Ruby não deve ser tratado como transpilador funcional; e depuração passo a passo não deve ser apresentada como recurso implementado. 
+3.3.3. Regras de Negócio (RN)
+As regras de negócio delimitam condições específicas do funcionamento da ferramenta e da linguagem suportada. No contexto deste trabalho, elas ajudam a explicitar decisões assumidas durante o desenvolvimento e impedem que funcionalidades não implementadas sejam interpretadas como parte do escopo da versão atual. 
+Quadro 5 - Regras de negócio e delimitações funcionais
+
+Código
+Regras de negócio
+Descrição
+RN01 
+A execução depende da AST 
+O programa só pode ser executado após a geração bem-sucedida da AST. 
+RN02 
+A transpilação depende da AST 
+A geração de código-alvo deve ocorrer a partir de uma AST previamente construída. 
+RN03 
+Erros léxicos ou sintáticos impedem execução 
+Se a análise do código identificar erro que impeça a geração da AST, o programa não deve ser executado. 
+RN04 
+A saída deve ser enviada ao terminal Web 
+Resultados do comando de escrita devem ser exibidos na área de saída da interface. 
+RN05 
+Erros devem ser comunicados ao usuário 
+Mensagens de erro devem ser exibidas de forma compreensível no terminal. 
+RN06 
+A entrada de dados deve suspender a execução até o fornecimento do valor 
+Quando o programa solicitar entrada, o interpretador deve aguardar o valor informado pelo usuário. 
+RN07 
+Ruby não deve ser tratado como transpilador funcional 
+A opção Ruby deve ser considerada apenas como ponto de expansão futura. 
+RN08 
+Depuração passo a passo não deve ser apresentada como recurso implementado 
+A depuração deve permanecer como limitação ou trabalho futuro. 
+
+
+Fonte: Autor (2026).
+A definição desses requisitos e regras orientou as etapas seguintes da metodologia, especialmente a escolha das tecnologias, a organização do pipeline de processamento e a estratégia de validação técnica. 
+
+3.4. Arquitetura Tecnológica e Ferramentas
+A arquitetura tecnológica do Mapler Web foi definida a partir do objetivo de executar o núcleo de processamento da linguagem diretamente no navegador. Essa decisão orientou a escolha das tecnologias utilizadas e delimitou o escopo da aplicação, que não inclui backend, banco de dados, autenticação de usuários ou persistência em nuvem nesta versão.
+A interface foi construída com tecnologias Web, utilizando HTML, CSS e JavaScript. O núcleo da aplicação foi desenvolvido em JavaScript moderno, organizado por meio de ES Modules. Essa organização permitiu dividir o sistema em módulos independentes, como analisador léxico, analisador sintático, nós da AST, interpretador, ambiente, serviço de eventos e transpiladores.
+O editor de código utilizado na interface foi configurado com suporte de realce sintático por meio do CodeMirror. Como a ferramenta não utiliza um modo específico de Portugol, adotou-se a configuração baseada em text/x-pascal, por apresentar maior proximidade visual com estruturas comuns em pseudolinguagens educacionais. Essa decisão atende ao objetivo de melhorar a legibilidade do código digitado pelo usuário, sem implicar que exista um analisador sintático do Portugol no editor.
+A validação técnica foi apoiada pelo framework Jest, utilizado para a criação e execução de testes automatizados. Além disso, os microbenchmarks foram executados em ambiente Node.js, com o objetivo de observar o comportamento isolado do núcleo computacional em um ambiente JavaScript baseado no motor V8. Esses testes não substituem uma avaliação pedagógica com usuários, mas oferecem evidências técnicas sobre a correção e o desempenho das principais etapas do processamento.
+O Quadro 6 Tecnologias e ferramentas utilizadas no desenvolvimento do Mapler Web
+
+Categoria
+Tecnologia
+Finalidade 
+Linguagem Base
+JavaScript (ES6+)
+Implementação do núcleo do interpretador, transpiladores e integração com a interface. 
+Modularização
+ES Modules
+Organização dos arquivos e separação de responsabilidades.
+Estrutura de Interface
+HTML
+Definição dos elementos visuais da aplicação. 
+Estilização
+CSS
+Organização visual da interface
+Editor de código
+CodeMirror
+Edição de código Portugol no navegador
+Testes automatizados
+Jest
+Validação técnica dos módulos do núcleo
+Benchmark
+Scripts JavaScript executados em Node.js/V8
+Medição controlada de etapas do pipeline computacional
+Comunicação Interna
+EventoService
+Desacoplamento entre interpretador e interface. 
+Representação intermediária
+AST
+Estrutura comum utilizada pelo interpretador e pelos transpiladores. 
+Padrão arquitetural
+Visitor
+Percurso da AST pelo interpretador e pelos transpiladores.
+
+Fonte: Autor (2026).
+A escolha dessas tecnologias está alinhada à proposta de reduzir a dependência de instalação local de aplicações desktop. Diferentemente da versão desktop do Mapler, baseada em Java, o Mapler Web concentra o processamento no navegador, preservando o foco educacional do projeto e adaptando sua execução ao ecossistema Web.
+3.5 Pipeline de processamento do Mapler Web
+O pipeline de processamento do Mapler Web organiza o fluxo interno pelo qual o código Portugol digitado pelo usuário é analisado, transformado em uma representação intermediária e utilizado para interpretação ou transpilação. Diferentemente de uma execução direta do texto-fonte, o sistema utiliza uma etapa intermediária baseada em AST, conforme fundamentado no Capítulo 2.
+A Figura 9 apresenta o pipeline de processamento adotado no Mapler Web. A imagem sintetiza o fluxo que parte do código-fonte em Portugol, passa pela análise léxica e sintática, gera a AST e, a partir dela, permite dois caminhos principais: execução pelo interpretador ou geração de código por meio dos transpiladores.
+
+Figura 9 – Pipeline de processamento do Mapler Web.
+Fonte: Autor (2026).
+A Figura 9 apresenta o pipeline geral de processamento do Mapler Web, desde a escrita do código Portugol no editor até a execução no terminal Web ou a geração de código em linguagem-alvo.
+A adoção desse pipeline permite separar responsabilidades entre os componentes. O analisador léxico transforma o código em tokens; o analisador sintático verifica a organização gramatical e gera a AST; o interpretador executa a árvore; e os transpiladores percorrem a mesma estrutura para produzir código em linguagens-alvo. Essa separação favorece manutenção, testabilidade e extensão futura da ferramenta.
+
+3.5.1 Fluxo geral de processamento
+O fluxo de processamento do Mapler Web foi organizado em duas etapas principais: interpretação estrutural do código e execução da AST. Essa separação corresponde, na interface, à distinção entre o momento em que o código é analisado e o momento em que a AST gerada é executada.
+Na etapa de análise, o código digitado pelo usuário é encaminhado à função responsável pelo processamento inicial. Essa função aciona o analisador léxico, que produz a sequência de tokens, e em seguida o analisador sintático, que verifica a conformidade do código com a gramática suportada. Quando a análise é bem-sucedida, a AST é armazenada no estado da aplicação, permitindo sua reutilização em etapas posteriores.
+No Mapler Web, a AST gerada é armazenada em state.ast, enquanto o indicador state.astGenerated registra que a árvore foi produzida com sucesso. Essa decisão evita que o sistema execute diretamente o texto-fonte e permite que execução e transpilação sejam realizadas a partir de uma estrutura intermediária previamente analisada.
+Na etapa de execução, o sistema utiliza a AST previamente armazenada para instanciar o interpretador e iniciar o processamento dos nós da árvore. O interpretador percorre a AST e executa as ações correspondentes a cada construção da linguagem, como declaração de variáveis, atribuições, expressões, estruturas condicionais, laços, chamadas de módulos, entrada e saída de dados.
+Esse fluxo bifásico reduz o acoplamento entre análise e execução. Além disso, permite que a AST seja reutilizada pelos transpiladores, evitando que cada linguagem-alvo precise refazer a análise do código Portugol.
+3.5.2 Implementação da análise léxica e sintática
+Com base nos fundamentos apresentados na Seção 2.2.2, o Mapler Web implementa a análise léxica e sintática como etapas iniciais do pipeline de processamento. A etapa léxica foi implementada por meio do AnalisadorLexico, responsável por percorrer o código-fonte e produzir a sequência de tokens utilizada nas fases seguintes.
+Cada token produzido mantém informações como tipo, lexema, literal associado, quando houver, e linha de ocorrência. Essas informações são utilizadas pelo analisador sintático e pelo mecanismo de comunicação de erros, contribuindo para mensagens mais compreensíveis ao usuário.
+A análise sintática foi implementada por meio do AnalisadorSintatico, que recebe a sequência de tokens e verifica sua conformidade com a gramática suportada pelo Mapler Web. Quando a análise é bem-sucedida, o parser retorna a AST do programa; quando identifica inconsistências, o sistema comunica o erro à interface e impede que o programa avance para execução ou transpilação.
+Grupo
+Exemplos
+Palavras reservadas
+se, entao, senao, enquanto, para, faca, inicio, fim, modulo, retorne
+Tipos de dados
+inteiro, real, cadeia, caractere, logico, vetor
+Operadores aritméticos
++, -, *, /, %, ^
+Operadores relacionais
+=, <>, <, >, <=, >=
+Operadores lógicos
+e, ou, nao
+Atribuição
+<-
+Delimitadores
+(, ), [, ], ;, :, ., ,
+Literais
+inteiros, reais, cadeias, caracteres e valores lógicos
+Controle
+EOF e identificadores
+
+Fonte: Autor (2026).
+O objetivo dessa etapa não é apenas reconhecer estruturas válidas, mas também impedir que erros iniciais sejam propagados para fases posteriores do sistema. Por isso, erros léxicos e sintáticos são tratados antes da execução. Essa organização contribui para maior previsibilidade do comportamento da ferramenta e facilita a validação automatizada dos componentes.
+3.5.3 AST, interpretador, ambiente e escopo Com base na definição conceitual apresentada na Seção 2.2.3, a AST foi adotada no Mapler Web como representação intermediária compartilhada entre interpretação e transpilação. Após a análise sintática bem-sucedida, a árvore é armazenada no estado da aplicação, permitindo que o fluxo de execução e os transpiladores operem sobre a mesma estrutura.
+Os nós da AST seguem a convenção do método aceitar(visitante), discutida na Seção 2.2.5. Essa decisão permitiu aplicar o padrão Visitor em JavaScript sem exigir uma hierarquia rígida de classes abstratas, preservando a flexibilidade da linguagem e mantendo a separação entre estrutura da árvore e operações realizadas sobre ela.
+O interpretador foi implementado como visitante da AST. Sua função é percorrer os nós da árvore e executar as ações correspondentes às construções do Portugol. Assim, estruturas como declarações, expressões, condicionais, laços, módulos, comandos de entrada e saída e retornos são processadas a partir da representação intermediária gerada pelo analisador sintático.
+O ambiente de execução é responsável por armazenar variáveis, valores e informações de escopo durante a interpretação. A estrutura de ambiente permite diferenciar contextos globais e locais, especialmente em chamadas de módulos e cenários de recursividade. Quando uma variável é acessada, o ambiente atual é consultado; se o identificador não for encontrado, a busca pode prosseguir em ambientes superiores.
+A verificação de tipos ocorre em tempo de execução, de acordo com a natureza interpretada da ferramenta. Antes de efetivar determinadas atribuições, o sistema verifica se o valor é compatível com o tipo declarado. Essa decisão contribui para evitar comportamentos inconsistentes e permite comunicar erros ao usuário durante a execução.
+A versão atual não implementa depuração passo a passo, breakpoints, inspeção visual de variáveis, botão de pausa ou botão de parada. Esses recursos são reconhecidos como extensões futuras. A implementação concentrou-se na análise, execução, transpilação e validação técnica do núcleo da linguagem.
+3.5.4 EventosService, interface e transpiladores
+A comunicação entre o núcleo de processamento e a interface foi organizada por meio de um serviço de eventos. Essa decisão evita que o interpretador manipule diretamente elementos HTML da página, reduzindo o acoplamento entre lógica de execução e interface gráfica.
+O EventosService atua como intermediário entre o núcleo e a interface. Quando o interpretador executa um comando de escrita, encontra um erro, solicita entrada de dados ou conclui a interpretação, ele notifica a interface por meio de eventos. Entre os eventos principais estão ESCREVER, ERRO, INPUT_SOLICITADO e INTERPRETACAO_CONCLUIDA.
+A notificação segue o formato geral notificar(tipo, dados), no qual o tipo identifica o evento e os dados carregam as informações necessárias ao tratamento pela interface. Em eventos de erro, os dados podem conter informações estruturadas, como linha e mensagem, permitindo que a interface apresente feedback mais útil ao usuário.
+A entrada de dados foi integrada a esse fluxo por meio do evento INPUT_SOLICITADO. Quando o interpretador necessita de um valor, a execução lógica é suspensa até que a entrada seja fornecida. Internamente, essa espera é organizada com Promise e async/await. Entretanto, como já delimitado neste trabalho, a interface atual utiliza window.prompt() para capturar o valor digitado, o que representa uma limitação de usabilidade por bloquear a interface enquanto a janela nativa está aberta.
+Os transpiladores também operam a partir da AST. Essa decisão permite reutilizar a mesma representação intermediária para gerar código equivalente em diferentes linguagens-alvo. Na versão atual, foram implementados transpiladores funcionais para Python, C, Java e JavaScript. O transpilador JavaScript está no módulo TranspiladorJS.js, que exporta a classe TranspiladorJavaScript; essa convenção de nomenclatura é mantida ao longo do projeto. O transpilador Ruby não integra o escopo funcional desta versão, permanecendo como possibilidade de trabalho futuro.
+A organização por visitantes permite que novos transpiladores sejam adicionados futuramente sem necessidade de reescrever a análise léxica, a análise sintática ou a estrutura da AST. Assim, a arquitetura adotada favorece extensibilidade e preserva a separação entre representação intermediária e operações realizadas sobre ela.
+
+3.6 Estratégia de validação técnica
+A validação técnica do Mapler Web foi planejada com o objetivo de verificar se os principais componentes do núcleo de processamento funcionam de maneira coerente com os requisitos definidos. Como a ferramenta tem finalidade educacional, a correção do comportamento do interpretador e dos transpiladores é um aspecto relevante, pois erros no processamento poderiam induzir o estudante a interpretações equivocadas sobre a lógica do algoritmo.
+A estratégia de validação adotada combinou testes automatizados, matriz de rastreabilidade e microbenchmarks. Os testes automatizados verificaram o comportamento dos principais módulos do sistema. A matriz de rastreabilidade relacionou requisitos definidos na metodologia com evidências de implementação e validação. Os microbenchmarks foram utilizados para observar o tempo de processamento de etapas específicas do núcleo computacional em ambiente controlado.
+É importante destacar que a validação realizada neste trabalho é técnica, não pedagógica. Portanto, os testes e medições apresentados não demonstram impacto no aprendizado dos estudantes, mas verificam aspectos internos da ferramenta, como reconhecimento de tokens, geração da AST, execução de programas, transpilação e tratamento de erros. Uma avaliação educacional com turmas reais permanece como possibilidade de investigação futura.
+
+3.6.1 Testes automatizados com Jest
+Os testes automatizados foram definidos para verificar componentes do Mapler Web em diferentes níveis. Foram considerados testes unitários, voltados a módulos específicos, e testes de integração, voltados ao comportamento conjunto de múltiplas etapas do pipeline.
+Os testes unitários contemplaram componentes como analisador léxico, analisador sintático, estruturas de erro e partes do interpretador. Esses testes permitiram verificar se entradas controladas produzem os resultados esperados, como geração adequada de tokens, reconhecimento de estruturas sintáticas e identificação de inconsistências.
+Os testes de integração foram definidos para validar fluxos mais completos. Nesses casos, o código Portugol passa por análise léxica, análise sintática, geração da AST e interpretação. Essa abordagem permite observar se os componentes funcionam corretamente quando combinados, aproximando-se do uso real da ferramenta.
+A suíte de testes também contemplou cenários mais avançados, como estruturas condicionais, laços de repetição, vetores, matrizes, módulos, chamadas de função e recursividade. A organização desses cenários teve como objetivo cobrir recursos centrais da linguagem suportada pelo Mapler Web.
+Os resultados quantitativos da execução dos testes são apresentados no Capítulo 4. Nesta seção, destaca-se apenas que a metodologia de validação foi estruturada para apoiar a verificação contínua do sistema durante o desenvolvimento, reduzindo o risco de regressões e favorecendo maior confiabilidade técnica do artefato. 
+3.6.2 Matriz de rastreabilidade e microbenchmarks
+A matriz de rastreabilidade foi utilizada para relacionar os requisitos definidos na Seção 3.3 com as evidências de implementação e validação. Esse instrumento permite verificar se cada requisito funcional ou não funcional possui correspondência com algum componente desenvolvido, teste automatizado, fluxo implementado ou limitação declarada.
+Essa estratégia contribui para evitar lacunas entre o que foi especificado e o que foi efetivamente implementado. Requisitos não implementados, como depuração passo a passo, botão de pausa, botão de parada, persistência em nuvem e transpilador Ruby funcional, foram explicitamente classificados como fora do escopo ou trabalho futuro.
+Os microbenchmarks foram planejados para observar o comportamento temporal de etapas específicas do núcleo de processamento, como análise léxica, análise sintática, interpretação e transpilação. As medições foram realizadas em ambiente Node.js, baseado no motor V8, com múltiplas iterações e descarte de execuções iniciais para reduzir efeitos de aquecimento do ambiente de execução.
+A escolha por microbenchmarks teve finalidade exploratória e técnica. O objetivo não foi comparar o Mapler Web com outras ferramentas nem generalizar resultados para todos os navegadores e dispositivos, mas observar se o núcleo computacional apresenta tempos compatíveis com o uso educacional em cenários controlados.
+Os microbenchmarks possuem limitações. Por serem executados em ambiente Node.js, não representam integralmente o comportamento da aplicação no navegador, nem incluem custos de interface, manipulação do DOM, CodeMirror, entrada via window.prompt() ou interação do usuário. Por esse motivo, seus resultados devem ser interpretados como medições isoladas do núcleo computacional, e não como avaliação completa da experiência final do usuário.
+3.7 Limitações metodológicas
+A metodologia adotada apresenta limitações que precisam ser explicitadas para delimitar corretamente o alcance dos resultados. A primeira limitação refere-se à ausência de avaliação pedagógica com estudantes. Embora o Mapler Web tenha finalidade educacional, este trabalho não realizou experimentos com turmas reais, grupos de controle, aplicação de questionários ou análise estatística de impacto no aprendizado. A avaliação conduzida concentrou-se na validação técnica do artefato.
+A segunda limitação está relacionada ao ambiente dos microbenchmarks. As medições foram realizadas em ambiente controlado, baseado em Node.js e motor V8, e não representam integralmente a execução no navegador com interface gráfica ativa. Assim, os tempos obtidos devem ser analisados como indicadores do comportamento do núcleo de processamento, não como medida absoluta da experiência de uso.
+A terceira limitação envolve a entrada de dados. Embora o núcleo do interpretador utilize Promise e async/await para organizar a suspensão lógica da execução durante comandos de leitura, a interface atual utiliza window.prompt(). Esse recurso é funcional, mas bloqueia a interface enquanto a janela nativa permanece aberta, o que limita a experiência interativa e deve ser substituído futuramente por um componente HTML não bloqueante.
+A quarta limitação refere-se ao escopo funcional da versão atual. O Mapler Web não contempla depuração passo a passo, breakpoints, inspeção visual de variáveis, botão de pausa, botão de parada, autenticação, persistência de códigos em nuvem, banco de dados, colaboração em tempo real, integração com ambientes virtuais de aprendizagem ou funcionamento offline completo como PWA.
+A quinta limitação refere-se à transpilação. A versão atual implementa transpiladores funcionais para C, Python, Java e JavaScript. O transpilador Ruby não integra o escopo funcional desta versão, permanecendo como possibilidade de expansão futura.
+Por fim, a metodologia não teve como objetivo demonstrar paridade funcional completa com o Mapler Desktop. O propósito foi preservar fundamentos conceituais relevantes da versão anterior e reorganizá-los em uma arquitetura Web client-side, com validação técnica do núcleo implementado.
+
+3.8 Síntese do capítulo
+Este capítulo apresentou a metodologia adotada no desenvolvimento do Mapler Web. Inicialmente, a pesquisa foi caracterizada como aplicada, exploratória e descritiva, com abordagem predominantemente qualitativa e apoio quantitativo na etapa de validação técnica. Também foram delimitados o escopo funcional da versão atual e as funcionalidades não contempladas.
+Em seguida, foram descritos os procedimentos metodológicos de desenvolvimento, incluindo a análise do Mapler Desktop, a definição da arquitetura Web client-side, o desenvolvimento iterativo e incremental e a adaptação da entrada e saída ao navegador. Também foram apresentados os requisitos funcionais, os requisitos não funcionais e as regras de negócio que orientaram a implementação.
+Na sequência, foram discutidas a arquitetura tecnológica, o pipeline de processamento do Mapler Web, a implementação da análise léxica e sintática, a adoção da AST, o funcionamento do interpretador, o ambiente de execução, o serviço de eventos e os transpiladores. Por fim, foram descritas as estratégias de validação técnica, incluindo testes automatizados, matriz de rastreabilidade e microbenchmarks, bem como as limitações metodológicas do trabalho.
+Com isso, o capítulo estabelece a ligação entre a fundamentação teórica apresentada no Capítulo 2 e os resultados discutidos no Capítulo 4, no qual serão apresentadas as evidências de implementação, funcionamento da interface, validação dos requisitos, testes automatizados e microbenchmarks do Mapler Web.
+

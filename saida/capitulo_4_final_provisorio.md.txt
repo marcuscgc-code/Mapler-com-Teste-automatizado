@@ -1,0 +1,433 @@
+4. Resultados e discussões
+Este capítulo apresenta os resultados obtidos com o desenvolvimento do Mapler Web, discutindo a ferramenta implementada, sua interface, o funcionamento do pipeline de processamento da linguagem, os principais componentes do núcleo interpretador, os recursos de transpilação e as evidências de validação técnica.
+Diferentemente do Capítulo 3, que descreveu os procedimentos metodológicos adotados, este capítulo concentra-se nas evidências da implementação e na análise dos resultados técnicos alcançados. A apresentação está organizada em torno da visão geral do sistema, do fluxo de uso da interface, do pipeline de processamento implementado, da validação dos requisitos, dos testes automatizados, dos microbenchmarks e das limitações observadas.
+4.1. Visão Geral do Mapler Web Implementado
+	O Mapler Web foi implementado como uma ferramenta educacional acessível via navegador, voltada à escrita, interpretação e transpilação de algoritmos em Portugol. A aplicação mantém a proposta pedagógica do ecossistema Mapler, reorganizando o núcleo de processamento em JavaScript moderno, com arquitetura client-side.
+A versão implementada permite que o usuário escreva algoritmos em Portugol, realize a análise do código, execute programas a partir da AST gerada e obtenha versões transpiladas para C, Python, Java e JavaScript. O processamento principal ocorre no navegador, sem dependência de backend, banco de dados ou servidor de execução para interpretar ou transpilar os algoritmos.
+A arquitetura implementada é composta por módulos responsáveis pela análise léxica, análise sintática, geração da AST, interpretação, gerenciamento de ambiente, comunicação por eventos, interface e transpilação. Essa organização modular favorece a separação de responsabilidades e permite que os componentes sejam testados e evoluídos de forma independente.
+
+Quadro 8 – Principais módulos implementados no Mapler Web
+Componente
+Papel da Ferramenta
+Editor de código
+Permite ao usuário escrever algoritmos em Portugol.
+Analisador Léxico
+Converte o código-fonte em uma sequência de tokens
+Analisador Sintático
+Verifica a estrutura gramatical e gera a AST.
+AST
+Representação intermediária usada para execução e transpilação.
+Interpretador
+Percorre a AST e executa o algoritmo em Portugol.
+Ambiente
+Gerencia variáveis, valores, tipos e escopos.
+EventosService
+Realiza a comunicação entre núcleo e interface.
+Transpiladores
+Geram código equivalente em C, Python, Java e JavaScript
+Área de saída da interface
+Exibe mensagens, resultados e erros produzidos pela execução
+
+Fonte: Autor (2026).
+O resultado central da implementação é um núcleo de processamento de linguagem executado no navegador. Esse núcleo não executa diretamente o texto-fonte digitado pelo usuário: o código é primeiro analisado e convertido em uma AST, estrutura a partir da qual o sistema executa o programa ou gera código equivalente em linguagens-alvo. Essa organização aproxima o Mapler Web de um interpretador baseado em árvore, conforme discutido no Capítulo 2, e permite que interpretação e transpilação compartilhem a mesma representação intermediária.
+4.2 Interface e fluxo de uso
+A interface do Mapler Web foi desenvolvida para permitir que o estudante interaja com a ferramenta sem instalar uma aplicação desktop. A versão implementada reúne página inicial, editor de código, área de saída da interface, mecanismos de execução, exibição de erros e área de transpilação.
+O acesso ao Mapler Web ocorre inicialmente por meio de uma página de apresentação (Landing Page), ilustrada na Figura 11. Esta interface atua como um portal de entrada amigável, destacando as principais características pedagógicas da plataforma (como execução nativa e transpilação) e oferecendo um ponto de acesso imediato ao ambiente de programação através de uma chamada de ação (botão "Programar"), sem a necessidade de autenticação prévia ou configurações complexas. 
+
+Figura 11 – Página inicial do Mapler Web.
+Fonte: Autor (2026).
+4.2.1 Página inicial e acesso à IDE
+A página inicial funciona como ponto de entrada da aplicação, a partir da qual o usuário acessa a interface de desenvolvimento para escrever e testar algoritmos em Portugol. A proposta visual busca simplicidade, evitando excesso de opções no primeiro contato.
+Como o acesso ocorre diretamente no navegador, o usuário não precisa configurar ambiente Java, instalar uma IDE específica ou depender de permissões administrativas no computador utilizado. Essa característica materializa o objetivo de reduzir a dependência de instalação local de aplicações desktop. A página inicial também diferencia o Mapler Web de um simples editor de texto, apresentando-o como ambiente que integra edição, interpretação e transpilação.
+4.2.2 Editor, área de saída e execução de algoritmos
+A Figura 12 apresenta a interface de desenvolvimento do Mapler Web. Nela, observa-se a organização do ambiente em áreas destinadas à escrita do código, execução e visualização de resultados.
+
+Figura 12 – Interface de desenvolvimento do Mapler Web.
+Fonte: Autor (2026).
+Ao acionar o ambiente de desenvolvimento propriamente dito (Figura 12), o usuário é direcionado para um workspace cujo layout é dividido em três áreas estratégicas: (1) Editor de Código, (2) Área de saída da interface e (3) Painel de Ferramentas/Transpilação. 
+A concepção da interface do Mapler Web foi guiada por princípios de desenvolvimento de Single Page Applications (SPA). Para simular o comportamento de uma aplicação desktop de layout fixo dentro do navegador, a estruturação visual baseou-se inteiramente no módulo CSS Flexbox. O contêiner principal da aplicação possui rolagem global bloqueada (overflow: hidden), garantindo que a rolagem ocorra apenas internamente nos painéis de edição ou na área de saída da interface.
+Para a tipografia, adotou-se a família de fontes JetBrains Mono, projetada especificamente para ambientes de desenvolvimento. Suas ligaturas e a distinção clara entre caracteres visualmente semelhantes (como o número '0' e a letra 'O') reduzem erros de leitura. O uso de um tema escuro (Dark Mode) e o realce de sintaxe colorido (Syntax Highlighting) para palavras reservadas (algoritmo, inicio, fim) buscam favorecer a legibilidade do código, facilitando a distinção visual de elementos da linguagem. 
+A interface implementa uma tematização cromática dinâmica gerenciada por variáveis CSS (Custom Properties). Ao acionar um transpilador, o núcleo da aplicação altera dinamicamente as variáveis de acento e painel, envelopando a interface com a identidade visual da linguagem-alvo (ex: tons de azul para C, tons de amarelo e azul para Python). Isso promove um feedback visual imediato e coerente de navegação contextual. 
+O fluxo de uso ocorre em duas etapas principais. Primeiro, o usuário escreve o algoritmo e aciona a análise do código, que gera a AST quando o programa está estruturalmente correto. Em seguida, o programa pode ser executado a partir da AST ou utilizado para transpilação. Essa separação entre análise e execução, detalhada na Seção 4.3, evita que o sistema interprete o texto-fonte sem validação prévia. 
+A Figura 13 apresenta a área de saída da interface durante a execução de um algoritmo, evidenciando a integração entre o núcleo de execução e a camada visual da aplicação 
+
+Figura 13 – Área de saída da interface durante a execução de algoritmo em Portugol. 
+Fonte: Autor (2026).
+A área de saída da interface atua como região de comunicação com o usuário. Mensagens produzidas pelo comando de escrita, avisos, erros e conclusão de execução são exibidos nessa região. Essa separação entre editor e área de saída aproxima a experiência de uso de ambientes educacionais de programação, nos quais o estudante pode observar o efeito da execução do algoritmo após cada alteração no código.
+4.2.3 Feedback de erros e transpilação
+O tratamento de erros é um aspecto importante em ferramentas educacionais. Na versão implementada, erros léxicos, sintáticos ou de execução são comunicados ao usuário pela interface, com informações como linha e descrição do problema, contribuindo para que o estudante identifique a origem da falha. 
+A Figura 14 apresenta um exemplo de detecção de erro e feedback exibido no console. Sua inclusão neste capítulo justifica-se por demonstrar que a ferramenta não apenas executa programas corretos, mas também oferece retorno ao usuário quando encontra inconsistências.
+
+Figura 14 – Detecção de erro e feedback exibido no console do Mapler Web.
+Fonte: Autor (2026).
+Na implementação atual, os erros podem ser comunicados por meio de objetos estruturados, contendo informações como linha e mensagem. Essa abordagem permite que a interface apresente feedback mais contextualizado, em vez de exibir apenas mensagens genéricas.
+Além da execução, a interface permite a transpilação do código Portugol para linguagens-alvo. Na versão atual, os transpiladores funcionais contemplam C, Python, Java e JavaScript. O transpilador Ruby não integra o escopo funcional desta versão, permanecendo como possibilidade de trabalho futuro. 
+A Figura 15 apresenta a funcionalidade de transpilação, demonstrando a conversão de um algoritmo em Portugol para uma linguagem de alto nível. 
+
+Figura 15 – Funcionalidade de transpilação do Mapler Web.
+Fonte: Autor (2026).
+A transpilação utiliza a mesma AST previamente gerada para a interpretação, reforçando a centralidade dessa estrutura intermediária na arquitetura do Mapler Web. 
+4.3 Resultados do pipeline de processamento
+O pipeline implementado no Mapler Web segue o fluxo definido na metodologia: código-fonte em Portugol, análise léxica, análise sintática, geração da AST e, a partir dela, interpretação ou transpilação. Esta seção apresenta os resultados associados a cada etapa, evidenciando a viabilidade de executar o núcleo de processamento no navegador, com JavaScript moderno e ES Modules organizados por responsabilidade. 
+4.3.1 Análise léxica e sintática
+A análise léxica e a análise sintática constituem as etapas iniciais do pipeline. O analisador léxico recebe o código-fonte e produz uma sequência de tokens; o analisador sintático recebe essa sequência e verifica sua conformidade com a gramática suportada pelo Mapler Web. 
+A Figura 16 apresenta a estrutura de classes relacionada à análise léxica e sintática, bem como sua comunicação com o sistema de eventos. Sua inclusão nesta seção é adequada porque representa o resultado estrutural da implementação desses componentes.
+
+Figura 16 – Classes de análise léxica e sintática e sua relação com o sistema de eventos.
+Fonte: Autor (2026).
+Quando a análise é bem-sucedida, o parser gera a AST. Quando há falhas, o processo é interrompido e a interface é notificada, evitando que etapas posteriores tentem interpretar ou transpilar código inválido. A análise léxica reconhece palavras reservadas, tipos de dados, operadores, delimitadores, literais e identificadores do Portugol; a análise sintática organiza esses tokens em estruturas hierárquicas, como expressões, declarações, blocos, módulos, condicionais e laços. 
+4.3.2 AST, Visitor e interpretação
+A AST é o principal resultado produzido pela análise sintática, servindo como representação intermediária utilizada tanto pelo interpretador quanto pelos transpiladores.
+A Figura 17 apresenta a hierarquia de classes da AST implementada, e a Figura 18 apresenta a aplicação do padrão Visitor nesse contexto. 
+
+Figura 17 – Hierarquia de classes da AST utilizada no Mapler Web.
+Fonte: Autor (2026).
+A AST foi organizada em torno de nós que representam construções da linguagem, como literais, variáveis, operações, agrupamentos, comandos de escrita, leitura, declarações de variáveis, estruturas condicionais, laços e módulos. Essa organização permite representar o programa de forma hierárquica e independente da sequência textual original.
+A Figura 18 apresenta a implementação do padrão Visitor no contexto do Mapler Web. Sua inclusão demonstra como a arquitetura permite associar diferentes operações à mesma AST.
+
+Figura 18 – Implementação do padrão Visitor no Mapler Web.
+Fonte: Autor (2026).
+Para processar essa estrutura, o Mapler Web utiliza o padrão Visitor. Cada nó da AST segue a convenção de possuir um método aceitar(visitante), que delega ao visitante a operação correspondente. Essa decisão permite que o interpretador e os transpiladores percorram a mesma árvore sem modificar a estrutura dos nós.
+O interpretador foi implementado como visitante da AST: percorre os nós da árvore e executa as ações correspondentes às construções do Portugol. Os transpiladores percorrem a mesma estrutura para gerar código em linguagens-alvo, sem reimplementar as etapas de análise léxica e sintática. 
+4.3.3 Interpretador, ambiente e sistema de tipos
+O interpretador é o componente responsável por executar o programa representado pela AST, avaliando expressões, executando declarações, manipulando variáveis, controlando escopos e comunicando saídas ou erros à interface. 
+A Figura 19 apresenta a classe principal do interpretador e sua relação com elementos essenciais do núcleo de execução. Essa imagem permite visualizar o interpretador como componente central do fluxo de execução.
+
+Figura 19 – Classe principal do Interpretador no Mapler Web.
+Fonte: Autor (2026).
+O interpretador utiliza um ambiente de execução para armazenar variáveis, valores e escopos, diferenciando contextos globais e locais em chamadas de módulos e cenários de recursividade. A verificação de tipos ocorre em tempo de execução: antes de efetivar determinadas atribuições, o ambiente verifica se o valor é compatível com o tipo declarado. 
+
+Figura 20 – Mecanismo de gerenciamento de ambiente e verificação de tipos.
+Fonte: Autor (2026).
+A Figura 20 apresenta o mecanismo de gerenciamento de ambiente e verificação de tipos. Sua inclusão nesta seção justifica-se por representar a forma como a implementação organiza valores, tipos e escopos durante a execução.
+O sistema também trata módulos, parâmetros e retorno de valores, com cada chamada de módulo criando um novo contexto de execução. A versão implementada não contempla depuração passo a passo, breakpoints, inspeção visual de variáveis, botão de pausa ou botão de parada; esses recursos permanecem como trabalho futuro. 
+4.3.4 Comunicação por eventos e entrada/saída
+A comunicação entre o núcleo de execução e a interface é realizada por meio do EventosService, que evita que o interpretador manipule diretamente elementos HTML ou dependa da estrutura do DOM. Entre os eventos principais estão ESCREVER, ERRO, INPUT_SOLICITADO e INTERPRETACAO_CONCLUIDA, utilizados para encaminhar saídas à área de saída da interface, comunicar falhas, solicitar valores ao usuário e sinalizar o encerramento do processamento. 
+A Figura 21 apresenta o fluxo de controle e execução da interpretação, destacando a comunicação entre interpretador, serviço de eventos e interface.
+
+Figura 21 – Fluxo de controle e execução da interpretação no Mapler Web.
+Fonte: Autor (2026).
+Quando a análise sintática é concluída com sucesso, a AST resultante é armazenada em state.ast, funcionando como condição para liberar execução ou transpilação. A Figura 22 apresenta o fluxo de análise e geração da AST.
+
+Figura 22 – Fluxo de análise e geração da AST.
+Fonte: Autor (2026).
+A entrada de dados foi implementada no núcleo com Promise e async/await, suspendendo a execução lógica até que um valor seja fornecido. Entretanto, a interface atual utiliza window.prompt() para capturar esse valor, o que é funcional, mas bloqueia a interface enquanto a janela nativa permanece aberta. Trata-se de uma limitação de usabilidade da versão atual, que pode ser superada futuramente por um componente HTML não bloqueante, sem exigir reescrita completa da lógica do núcleo. 
+A Figura 23 apresenta o fluxo de execução do programa, incluindo o momento em que comandos são interpretados e eventos são comunicados à interface.
+
+Figura 23 – Fluxo de execução do programa no Mapler Web.
+Fonte: Autor (2026).
+A separação entre núcleo e interface facilita a evolução futura da ferramenta. Por exemplo, a substituição do window.prompt() por um componente HTML não bloqueante poderá ocorrer na camada de interface, preservando a lógica assíncrona do núcleo interpretador.
+4.3.5 Transpilação para linguagens-alvo
+Além da interpretação, o Mapler Web implementa transpilação para linguagens de alto nível. Na versão atual, foram implementados transpiladores funcionais para C, Python, Java e JavaScript, permitindo que o estudante compare a estrutura do Portugol com linguagens utilizadas em contextos profissionais.
+A transpilação utiliza a mesma AST gerada pelo analisador sintático, sem operar diretamente sobre o texto-fonte. Cada transpilador atua como visitante da AST, gerando trechos de código correspondentes à linguagem-alvo a partir da mesma base estrutural.
+
+
+
+Figura 24 – Fluxo de transpilação do Mapler Web.
+Fonte: Autor (2026).
+O Quadro 9 sintetiza a situação de cada transpilador na versão atual.
+Quadro 9 – Transpiladores implementados no Mapler Web
+
+Linguagem-Alvo
+Situação na versão atual
+Observação
+Python
+Implementado
+Geração de código equivalente a partir da AST.
+C
+Implementado
+Geração de código estruturado em linguagem C.
+Java
+Implementado
+Geração de código com estrutura compatível com Java
+JavaScript
+Implementado
+Geração de código equivalente em JavaScript a partir da AST.
+Ruby
+Não implementado
+Reservado para trabalho futuro.
+
+Fonte: Autor (2026).
+O recurso de transpilação amplia o uso do Portugol para além da execução imediata, favorecendo a comparação entre estruturas, palavras-chave, tipos e formas de escrita entre a pseudolinguagem e linguagens utilizadas no desenvolvimento de software. 
+4.4 Validação dos requisitos
+A validação dos requisitos teve como objetivo verificar se as funcionalidades e restrições definidas na metodologia foram atendidas pela versão implementada do Mapler Web. Essa etapa relaciona o que foi especificado no Capítulo 3 com as evidências obtidas durante o desenvolvimento, sem repetir as descrições completas já apresentadas naquele capítulo.
+A análise foi organizada a partir dos requisitos funcionais e não funcionais previamente definidos. Para cada requisito, verificou-se sua situação na versão atual e a evidência correspondente na implementação. Os requisitos classificados como não implementados, fora do escopo ou trabalho futuro foram mantidos explicitamente na matriz para delimitar corretamente o alcance da versão desenvolvida.
+Quadro 10 – Validação dos requisitos funcionais do Mapler Web
+ID
+Situação
+Evidência na versão implementada
+RF01
+Atendido
+Editor implementado  com CodeMirror
+
+
+RF02
+Atendido
+Módulo AnalisadorLexico.
+RF03
+Atendido
+Módulo AnalisadorSintatico.
+RF04
+Atendido
+
+
+AST gerada a partir da análise sintática.
+RF05
+Atendido
+AST mantida em memória para uso posterior.
+RF06
+Atendido
+
+
+Execução realizada pelo Interpretador a partir da AST
+RF07
+Atendido
+
+
+Saídas exibidas na área de saída da interface.
+RF08
+Atendido com limitação
+Núcleo estruturado com Promise/async/await; interface atual utiliza window.prompt(). 
+RF09
+Atendido
+Transpilador Python funcional
+RF10 
+Atendido
+Transpilador C funcional
+RF11
+Atendido
+Transpilador Java funcional
+RF12
+Atendido
+Transpilador JavaScript funcional.
+RF13
+Não implementado
+Transpilação para Ruby delimitada como trabalho futuro.
+RF14
+Não implementado
+Depuração passo a passo delimitada como trabalho futuro.
+RF15
+Não implementado
+Pausa ou interrupção da execução delimitada como trabalho futuro.
+RF16
+Não implementado
+Visualização gráfica da AST delimitada como trabalho futuro.
+
+
+Fonte: Autor (2026).
+A matriz evidencia que os requisitos funcionais definidos para a versão atual do Mapler Web foram atendidos, com exceção da entrada de dados, classificada como atendida com limitação em razão do uso de window.prompt() na interface. Os requisitos RF13 a RF16, delimitados desde o Capítulo 3 como evolução futura, não integram o escopo funcional desta versão.
+
+Quadro 11 - Validação dos requisitos não funcionais do Mapler Web
+ID
+Situação
+Evidência na versão implementada
+RNF01
+Atendido
+Execução no navegador, sem instalação local de aplicação desktop. 
+RNF02
+Atendido
+Processamento client-side, sem backend de execução.
+
+
+RNF03
+Atendido
+Organização em módulos independentes via ES Modules
+
+
+RNF04
+Atendido
+O interpretador desacoplado da interface por meio do EventosService
+RNF05
+Atendido
+Implementação com HTML, CSS e JavaScript moderno.
+RNF06
+Atendido
+Validação por testes automatizados com Jest.
+RNF07
+Avaliado
+Desempenho observado por microbenchmarks do núcleo computacional.
+RNF08
+Não implementado
+Funcionamento offline completo como PWA delimitado como trabalho futuro.
+
+
+RNF09
+Fora do escopo
+Persistência de programas não contemplados na versão atual.
+RNF10
+Não realizada
+Avaliação com estudantes não realizada; delimitada como trabalho futuro.
+
+
+
+Fonte: Autor (2026).
+Os requisitos não funcionais confirmam que a proposta de arquitetura client-side foi atendida, sem dependência de backend, banco de dados ou autenticação. Os itens RNF08 a RNF10 permanecem fora do escopo funcional desta versão ou dependem de estudos futuros, conforme delimitado desde o Capítulo 3, e não devem ser interpretados como funcionalidades implementadas.
+
+4.5 Testes automatizados
+A validação técnica do Mapler Web foi apoiada por testes automatizados implementados com Jest. O objetivo dos testes foi verificar o comportamento dos principais componentes do pipeline de processamento, incluindo análise léxica, análise sintática, tratamento de erros, interpretação e integração entre módulos.
+Os testes unitários verificaram componentes específicos, como analisador léxico, analisador sintático e partes do interpretador, permitindo isolar módulos e confirmar se entradas controladas produzem os resultados esperados. Os testes de integração validaram fluxos mais completos, nos quais o código em Portugol passa por análise léxica, análise sintática, geração da AST e execução, aproximando-se do uso real da ferramenta.
+Os cenários contemplados incluem variáveis, expressões, condicionais, laços de repetição, vetores, matrizes, módulos, chamadas de função e recursividade. A suíte de testes foi organizada em seis arquivos, totalizando 34 testes aprovados.
+Quadro 12 – Suítes de testes automatizados do Mapler Web
+Arquivo de teste 
+Foco da validação 
+Quantidade de testes 
+Situação 
+lexico.test.js 
+Verificação do analisador léxico e geração de tokens. 
+1 
+Aprovado 
+sintatico.test.js 
+Verificação da análise sintática e geração da AST
+3
+Aprovado
+erros.test.js
+Verificação do tratamento de erros
+1
+Aprovado
+interpretador.test.js
+Verificação da execução de instruções pelo interpretador
+5
+Aprovado
+avancado.test.js
+Verificação de recursos avançados da linguagem
+2
+Aprovado
+integracao.test.js
+Verificação de cenários integrados de uso
+22
+Aprovado
+TOTAL
+Validação automatizada do núcleo técnico
+34
+Aprovado
+
+Fonte: Autor (2026).
+
+Figura 25 – Organização dos testes automatizados do Mapler Web.
+Fonte: Autor (2026).
+Os testes unitários foram utilizados para verificar componentes específicos, como analisador léxico, analisador sintático e partes do interpretador. Esse tipo de teste permite isolar módulos e confirmar se entradas controladas produzem os resultados esperados.
+Os testes de integração verificaram fluxos mais completos. Nesses casos, o código em Portugol passa por análise léxica, análise sintática, geração da AST e execução. Essa estratégia é relevante porque o funcionamento correto do Mapler Web depende da cooperação entre diferentes módulos.
+A Figura 26 apresenta exemplos de testes associados ao processamento léxico e sintático. Esses testes contribuem para verificar se o código-fonte é transformado corretamente em tokens e se os tokens são organizados em uma estrutura sintática válida.
+
+Figura 26 – Testes de análise léxica e sintática.
+Fonte: Autor (2026).
+A aprovação de 34 casos de teste não comprova, por si só, ausência total de falhas no sistema; ela fornece evidência técnica de que os principais fluxos implementados foram verificados em condições controladas. A suíte também estabelece uma base para evolução futura da ferramenta, na medida em que novas funcionalidades podem ser acompanhadas por novos casos de teste. Cabe reforçar que essa validação é técnica e não permite inferências sobre impacto pedagógico ou aprendizagem dos estudantes. 
+4.6 Microbenchmarks
+Além dos testes automatizados, foram realizados microbenchmarks para observar o comportamento temporal do núcleo de processamento do Mapler Web. As medições consideraram etapas como análise léxica, análise sintática, interpretação e transpilação para as linguagens-alvo suportadas.
+Os microbenchmarks foram executados em ambiente controlado baseado em Node.js e no motor V8. Essa escolha permitiu medir o comportamento isolado dos módulos JavaScript do núcleo, sem incluir custos associados à interface gráfica, ao CodeMirror, à manipulação do DOM, ao window.prompt() ou à interação humana.
+Tabela 1 – Ambiente utilizado nos microbenchmarks.
+Elemento
+Configuração
+Ambiente de execução
+Node.js v22.18.0
+Motor JavaScript
+V8 12.4
+Sistema operacional
+Windows_NT 10 x64
+Processador
+Intel Core i5-13420H, 12 núcleos lógicos
+Memória RAM
+15,7 GB
+Iterações por cenário
+1000
+Aquecimento
+50 execuções iniciais
+
+Fonte: Autor (2026).
+Os cenários utilizados buscaram representar diferentes tipos de programas em Portugol, incluindo exemplos pequenos, programas médios, vetores, matrizes, laços, módulos e recursividade. A Tabela 2 apresenta os tempos médios obtidos, em milissegundos, para cada etapa analisada. 
+Tabela 2 – Tempos médios dos microbenchmarks por etapa de processamento, em milissegundos
+Cenário
+Tokens
+Léxico
+Sintático
+Interpretação
+Python
+C
+Java
+JavaScript
+Pequeno
+15 / 61
+0,0116
+0,0178
+0,0095
+0,0069
+0,0070
+0,0072
+0,0065
+Médio
+78 / 375
+0,0366
+0,0362
+0,2909
+0,0200
+0,0185
+0,0207
+0,0179
+Vetores
+23 / 136
+0,0096
+0,0064
+0,0487
+0,0064
+0,0068
+0,0053
+0,0051
+Matrizes
+18/141
+0,0101
+0,0046
+0,0625
+0,0063
+0,0050
+0,0057
+0,0054
+Laços
+22/97
+0,0082
+0,0079
+0,0736
+0,0044
+0,0045
+0,0043
+0,0041
+Módulo
+33/147
+0,0168
+0,0138
+0,0449
+0,0050
+0,0052
+0,0058
+0,0053
+Recursivo Fib(10)
+17/71
+0,0102
+0,0033
+0,7636
+0,0028
+0,0028
+0,0030
+0,0032
+
+Fonte: Autor (2026).
+As etapas de análise léxica e sintática apresentaram tempos médios reduzidos nos cenários avaliados, assim como a transpilação, que opera sobre a AST já gerada. A interpretação apresentou maior variação entre os cenários, com destaque para o caso recursivo: o cálculo de Fibonacci, no cenário Fib(10), registrou o maior tempo médio de interpretação, com 0,7636 ms. Esse comportamento é esperado, pois programas recursivos envolvem múltiplas chamadas e maior quantidade de avaliações durante a execução.
+O cenário médio também apresentou tempo de interpretação superior aos cenários menores, indicando crescimento do custo conforme aumentam a quantidade de comandos e operações executadas. Ainda assim, no ambiente controlado utilizado, os tempos observados permaneceram compatíveis com o uso de programas educacionais pequenos e médios.
+Esses resultados devem ser interpretados com cautela. Os microbenchmarks foram executados em Node.js, fora da interface Web completa, e medem principalmente o comportamento do núcleo computacional em ambiente controlado. Portanto, não incluem custos de renderização, manipulação do DOM, CodeMirror, entrada via window.prompt(), interação do usuário ou variações entre navegadores e dispositivos. Os dados não devem ser lidos como comparação com o Mapler Desktop ou com outras ferramentas, nem interpretados em termos de desempenho garantido ou superioridade; eles indicam apenas que, nos cenários avaliados, o núcleo apresentou tempos compatíveis com o uso educacional pretendido.
+4.7 Discussão dos resultados e limitações
+Os resultados apresentados indicam que os objetivos principais do Mapler Web foram alcançados. A ferramenta implementada permite editar algoritmos em Portugol, gerar AST, executar programas, tratar erros, realizar entrada e saída de dados e transpilar código para C, Python, Java e JavaScript, com processamento em arquitetura client-side, sem dependência de backend ou banco de dados para o funcionamento do núcleo.
+A principal contribuição técnica do trabalho está na reorganização do ecossistema Mapler para o ambiente Web. O Mapler Desktop, documentado por Silva (2022), constitui a base conceitual do projeto, especialmente quanto à organização em análise léxica, análise sintática, AST, ambiente, Visitor e tradução para linguagens de alto nível. O Mapler Web preserva esses fundamentos, adaptando-os a JavaScript moderno e à execução no navegador.
+Essa adaptação não deve ser interpretada como paridade funcional completa nem como superioridade em relação ao Mapler Desktop. A versão anterior possui recursos não implementados nesta versão Web, como depuração passo a passo, pausa, parada, breakpoints e inspeção visual de variáveis, mantidos como possibilidades de trabalho futuro. Vale registrar ainda que a versão Web adota indexação a partir de zero em vetores e matrizes, aproximando-se do comportamento das linguagens-alvo C, Python, Java e JavaScript. Quando comparada ao comportamento documentado para o Mapler Desktop por Silva (2022), essa escolha deve ser compreendida como uma decisão de implementação da versão Web, e não como uma limitação a ser corrigida.
+A arquitetura client-side mostrou-se adequada ao escopo do trabalho. A ausência de backend simplifica a distribuição da ferramenta e permite que o código do usuário seja processado localmente no navegador. Ao mesmo tempo, essa decisão limita funcionalidades como autenticação, persistência em nuvem, colaboração em tempo real, histórico de códigos e integração com ambientes virtuais de aprendizagem, todas fora do escopo desta versão e delimitadas como possibilidades de trabalho futuro.
+A centralidade da AST como representação intermediária compartilhada entre interpretador e transpiladores reduziu duplicidade de processamento e favoreceu a extensibilidade, permitindo que novas operações sejam adicionadas por meio de novos visitantes. A comunicação por eventos, via EventosService, contribuiu para a separação entre núcleo e interface, facilitando a evolução futura da camada visual, especialmente a substituição do window.prompt() por um componente HTML não bloqueante.
+A entrada de dados permanece como uma limitação da versão atual. Embora o núcleo esteja estruturado com Promise e async/await, a interface utiliza window.prompt(), o que atende ao funcionamento básico, mas bloqueia a interface enquanto a janela nativa está aberta. Assim, não se pode afirmar que a experiência de entrada seja totalmente não bloqueante na versão atual.
+A validação técnica por testes automatizados constitui um ponto positivo do trabalho, oferecendo evidência de que os principais componentes foram verificados em condições controladas. Ainda assim, a cobertura pode ser ampliada, especialmente em cenários de erro, combinações mais complexas de módulos, casos-limite de vetores e matrizes, e validação dos códigos gerados pelos transpiladores em compiladores ou interpretadores externos.
+Os microbenchmarks indicaram tempos reduzidos nas etapas avaliadas, mas devem ser interpretados como evidência técnica limitada ao núcleo computacional. Por serem executados em Node.js, não incluem custos de renderização, manipulação do DOM, CodeMirror, interação do usuário ou comportamento específico de diferentes navegadores. Portanto, não substituem testes de usabilidade, desempenho em ambiente real de navegador ou avaliação da experiência final do usuário.
+Por fim, este trabalho não realizou avaliação pedagógica com estudantes. Embora o Mapler Web tenha finalidade educacional, a pesquisa concentrou-se no desenvolvimento e na validação técnica do artefato. Dessa forma, os resultados aqui discutidos não permitem afirmar que a ferramenta melhora a aprendizagem, reduz reprovações ou aumenta o desempenho acadêmico dos usuários. Essas questões permanecem como possibilidade de investigação futura.
+Em síntese, os resultados demonstram a viabilidade técnica do Mapler Web como uma ferramenta Web client-side para interpretação e transpilação de Portugol. A implementação alcançou os objetivos principais definidos para esta versão, mas mantém limitações relevantes que indicam caminhos para sua evolução.
+4.8 Síntese do capítulo
+Este capítulo apresentou os resultados e a discussão do desenvolvimento do Mapler Web. Inicialmente, foi descrita a ferramenta implementada, destacando sua organização como aplicação Web client-side e seus principais módulos: editor, analisador léxico, analisador sintático, AST, interpretador, ambiente, serviço de eventos, área de saída da interface e transpiladores.
+Em seguida, foram apresentadas a interface e o fluxo de uso da aplicação, incluindo página inicial, IDE, área de saída da interface, execução de algoritmos, tratamento de erros e transpilação. Também foram discutidos os resultados do pipeline de processamento, evidenciando a separação entre análise léxica, análise sintática, AST, interpretação e geração de código.
+A validação dos requisitos indicou que os requisitos centrais definidos na metodologia foram atendidos, com a entrada de dados classificada como atendida com limitação em razão do uso de window.prompt(). Transpilação para Ruby, depuração passo a passo, pausa, parada, breakpoints, inspeção visual de variáveis, persistência em nuvem e funcionamento offline completo como PWA permanecem fora do escopo funcional desta versão ou delimitados como trabalhos futuros.
+Os testes automatizados e os microbenchmarks forneceram evidências técnicas sobre o funcionamento do núcleo de processamento, sem constituir avaliação pedagógica. Os microbenchmarks, em especial, devem ser interpretados como medições isoladas do núcleo computacional em ambiente controlado, e não como avaliação completa da experiência de uso no navegador.
+O próximo capítulo apresenta as considerações finais do trabalho, retomando os objetivos propostos, as contribuições alcançadas, as limitações identificadas e as possibilidades de continuidade da pesquisa.
+

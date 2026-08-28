@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Mapler IDE - Interpretador e Transpilador Portugol">
+
+    <link rel="stylesheet" href="https://portugol.sourceforge.io/assets/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://portugol.sourceforge.io/assets/css/styles.css">
+    <link rel="stylesheet" href="https://portugol.sourceforge.io/assets/css/header.css">
+    <link rel="stylesheet" href="https://portugol.sourceforge.io/assets/css/footer.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/devicon.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="shortcut icon" href="https://portugol.sourceforge.io/assets/images/favicon.ico">
+
+    <title>Mapler - IDE Portugol</title>
+
+    <style>
+        :root {
+            --bg-main: #151638;
+            --bg-header: #1f214f;
+            --bg-side: #171a3b;
+            --bg-panel: #111728;
+            --bg-panel-soft: #1a1f3e;
+            --bg-panel-2: #242a45;
+            --line: #373d6a;
+            --line-soft: #2b3057;
+            --text: #cfd5ff;
+            --text-muted: #8f95c9;
+            --accent: #c11a86;
+            --accent-soft: #6f2b98;
+            --success: #5ad86f;
+            --warning: #f5ca54;
+            --editor-text: #eaf0ff;
+            --python-text: #d1d6ff;
+            --lang-accent: #8eb0ff;
+            --lang-panel: #212638;
+            --lang-gutter: #111728;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            height: 100%;
+            background: var(--bg-main);
+            overflow: hidden;
+        }
+
+        body {
+            color: var(--text);
+            font-family: "Segoe UI", Tahoma, sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        #cabecalho {
+            background: var(--bg-header);
+            border-bottom: 1px solid var(--line-soft);
+            box-shadow: 0 8px 30px rgba(5, 7, 22, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            min-height: 75px; /* Garante que o header comporte o logo de 55px */
+        }
+
+        .logo-central {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            height: 55px; /* ajustável */
+            z-index: 10;
+            display: block;
+        }
+
+        #cabecalho .nav-link {
+            color: #f4f5ff;
+        }
+
+        .app-shell {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .left-toolbar {
+            width: 68px;
+            background: var(--bg-side);
+            border-right: 1px solid var(--line-soft);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 14px 8px;
+            gap: 8px;
+        }
+
+        /* Separador visual entre grupos de botões */
+        .toolbar-divider {
+            width: 36px;
+            height: 1px;
+            background: var(--line-soft);
+            margin: 4px 0;
+            border-radius: 1px;
+        }
+
+        /* Rótulo de grupo (opcional, oculto por padrão) */
+        .toolbar-group-label {
+            font-size: 0.55rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            opacity: 0.6;
+            user-select: none;
+        }
+
+        .icon-btn {
+            width: 48px;
+            height: 48px;
+            border: 1px solid transparent;
+            border-radius: 8px; /* Mais moderno e fiel a IDEs */
+            background: transparent;
+            padding: 0;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); /* Transição suave e profissional */
+            position: relative;
+        }
+
+        /* Ícone de imagem dentro do botão */
+        .icon-btn img {
+            width: 32px;
+            height: 32px;
+            object-fit: contain;
+            display: block;
+            opacity: 0.85; /* Levemente esmaecido em repouso (típico de IDEs) */
+            filter: grayscale(15%);
+            transition: all 0.2s ease;
+            pointer-events: none;
+        }
+
+        .icon-btn:hover {
+            background: rgba(255, 255, 255, 0.08); /* Highlight sutil padrão VS Code */
+            border-color: rgba(255, 255, 255, 0.05);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .icon-btn:hover img {
+            opacity: 1;
+            filter: grayscale(0%) drop-shadow(0 0 8px color-mix(in srgb, var(--lang-accent) 40%, transparent));
+            transform: scale(1.05); /* Interação sutil */
+        }
+
+        .icon-btn.is-active {
+            background: color-mix(in srgb, var(--lang-accent) 15%, transparent);
+            border-color: transparent;
+            box-shadow: inset 3px 0 0 var(--lang-accent); /* Indicador lateral típico de abas ativas */
+        }
+
+        .icon-btn.is-active img {
+            opacity: 1;
+            filter: grayscale(0%) drop-shadow(0 0 10px color-mix(in srgb, var(--lang-accent) 70%, transparent));
+        }
+
+        .icon-btn:active {
+            transform: scale(0.94); /* Feedback de clique tátil */
+        }
+
+        .workspace {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        /* Nível 1: área dos editores (cresce) + terminal (fixo no rodapé) */
+        .editor-grid {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+            gap: 10px;
+            padding: 12px 12px 0 12px;
+            overflow: hidden;
+        }
+
+        .editor-grid.has-output {
+            display: flex;
+        }
+
+        /* Nível 2: cada coluna de editor ocupa 50% */
+        .editor-column {
+            flex: 1;
+            min-width: 0;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .panel {
+            flex: 1;
+            min-width: 0;
+            min-height: 0;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--bg-panel);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-header {
+            padding: 8px 12px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #8eb0ff;
+            background: var(--bg-panel-soft);
+            border-bottom: 1px solid var(--line-soft);
+        }
+
+        /* Configuração Tipográfica Universal para os Editores */
+        .editor-surface,
+        .output-surface,
+        .CodeMirror {
+            font-family: "Fira Code", "Consolas", "JetBrains Mono", monospace !important;
+            font-size: 18px !important;
+            font-weight: 500;
+            line-height: 1.6 !important;
+            letter-spacing: 0.01em;
+        }
+
+        /* Garante que os números das linhas herdem a mesma métrica sem distorção */
+        .CodeMirror-linenumber {
+            font-family: "Fira Code", "Consolas", "JetBrains Mono", monospace !important;
+            font-size: 18px !important;
+            line-height: 1.6 !important;
+        }
+
+        .editor-surface {
+            height: 100%;
+            min-height: 0;
+            margin: 0;
+            padding: 14px 16px;
+            color: var(--editor-text);
+            background: linear-gradient(180deg, #0f1323 0%, #0d1220 100%);
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow-y: auto;
+            overflow-x: hidden;
+            outline: none;
+            tab-size: 4;
+        }
+
+        #codigoPortugol {
+            width: 100%;
+            border: 0;
+            resize: none;
+            display: block;
+        }
+
+        .CodeMirror {
+            height: 100%;
+            min-height: 0;
+        }
+
+        .CodeMirror-gutters {
+            border-right: 1px solid #2f345c;
+            background: #111728;
+        }
+
+        .output-panel {
+            display: none;
+            flex: 1;
+            min-width: 0;
+            min-height: 0;
+            opacity: 0;
+            transform: translateX(8px);
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            overflow: hidden;
+        }
+
+        .output-panel.is-visible {
+            opacity: 1;
+            display: flex;
+            transform: translateX(0);
+            pointer-events: auto;
+        }
+
+        .output-surface {
+            height: 100%;
+            min-height: 0;
+            margin: 0;
+            padding: 14px 16px;
+            color: var(--python-text);
+            background: #212638;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        #outputCodeEditor {
+            width: 100%;
+            display: block;
+            border: 0;
+            resize: none;
+        }
+
+        .output-shell .CodeMirror {
+            height: 100%;
+            min-height: 0;
+            background: var(--lang-panel);
+            color: #e8ecff;
+        }
+
+        .output-shell .CodeMirror-gutters {
+            background: var(--lang-gutter);
+            border-right: 1px solid #32396a;
+        }
+
+        body.lang-theme-python {
+            --lang-accent: #ffd43b;
+            --lang-panel: #162136;
+            --lang-gutter: #111b2d;
+        }
+
+        body.lang-theme-javascript {
+            --lang-accent: #f7df1e;
+            --lang-panel: #2b2140;
+            --lang-gutter: #201a32;
+        }
+
+        body.lang-theme-c {
+            --lang-accent: #5c8dff;
+            --lang-panel: #1d263a;
+            --lang-gutter: #141c2d;
+        }
+
+        body.lang-theme-ruby {
+            --lang-accent: #ff5d62;
+            --lang-panel: #341c2a;
+            --lang-gutter: #26141f;
+        }
+
+        /* Terminal: área global inferior — 100% da largura do workspace */
+        .terminal-shell {
+            flex: 0 0 210px;
+            width: 100%;
+            min-height: 210px;
+            max-height: 210px;
+            border: 1px solid #2a2a2a;
+            border-top: 1px solid #1d1d1d;
+            border-radius: 0 0 8px 8px;
+            background: #020202;
+            overflow: hidden;
+            box-shadow: inset 0 0 0 1px #0f0f0f;
+            margin: 8px 0 0 0;
+            /* Garante que NÃO seja parte de nenhuma coluna */
+            align-self: stretch;
+        }
+
+        .terminal-header {
+            padding: 7px 12px;
+            border-bottom: 1px solid #1d1d1d;
+            font-size: 0.72rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #9fa4b8;
+            background: #0c0c0c;
+        }
+
+        #saidaConsole {
+            height: 100%;
+            overflow: auto;
+            margin: 0;
+            padding: 12px;
+            color: #f0f0f0;
+            font: 500 13px/1.55 "JetBrains Mono", "Consolas", "Courier New", monospace;
+            background: #000;
+        }
+
+        .terminal-line {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .terminal-prompt {
+            margin-right: 8px;
+        }
+
+        .terminal-user {
+            color: #6ce36c;
+        }
+
+        .terminal-host {
+            color: #6ce36c;
+        }
+
+        .terminal-mingw {
+            color: #f3f3f3;
+        }
+
+        .terminal-path {
+            color: #ffd75f;
+        }
+
+        .terminal-branch {
+            color: #4dc1ff;
+        }
+
+        .terminal-symbol {
+            color: #f3f3f3;
+            margin-right: 10px;
+        }
+
+        .terminal-message-info {
+            color: #d8d8d8;
+        }
+
+        .terminal-message-success {
+            color: #89ff95;
+        }
+
+        .terminal-message-error {
+            color: #ff8f8f;
+        }
+
+        .terminal-cursor {
+            width: 8px;
+            height: 1.1em;
+            margin-left: 2px;
+            background: #f4f4f4;
+            display: inline-block;
+            vertical-align: text-bottom;
+            animation: terminalBlink 1s step-end infinite;
+        }
+
+        @keyframes terminalBlink {
+            0%, 50% { opacity: 1; }
+            50.01%, 100% { opacity: 0; }
+        }
+
+        .hidden-output {
+            display: none;
+        }
+
+        footer {
+            border-top: 1px solid var(--line-soft);
+            background: #151a33;
+            color: #dce0ff;
+            display: none;
+        }
+
+        @media (max-width: 1024px) {
+            .editor-grid {
+                flex-direction: column;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .app-shell {
+                flex-direction: column;
+            }
+
+            .left-toolbar {
+                width: 100%;
+                height: 60px;
+                flex-direction: row;
+                justify-content: center;
+                border-right: 0;
+                border-bottom: 1px solid var(--line-soft);
+                padding: 8px 12px;
+                gap: 10px;
+            }
+
+            .toolbar-divider {
+                width: 1px;
+                height: 30px;
+                margin: 0 4px;
+            }
+
+            .toolbar-group-label { display: none; }
+
+            .terminal-shell {
+                flex-basis: 180px;
+                min-height: 180px;
+                max-height: 180px;
+                margin: 4px 0 0 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark px-3 py-2" id="cabecalho">
+            <a href="https://portugol.sourceforge.io/" class="logo-central">
+                <img src="./assets/logo-branco.png" alt="Logo Mapler" style="height: 100%; display: block;">
+            </a>
+            <div class="container-fluid d-flex justify-content-end">
+                <button class="navbar-toggler ms-auto" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMapler">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarMapler">
+                    <ul class="navbar-nav ms-auto">
+                        <li class="nav-item"><a class="nav-link" href="#">Sobre</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#">Download</a></li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="app-shell">
+        <aside class="left-toolbar" aria-label="Barra lateral de ferramentas">
+
+            <!-- Grupo: Ações principais -->
+            <span class="toolbar-group-label">Ações</span>
+
+            <button type="button" class="icon-btn" id="interpretarBtn" title="Interpretar — Gerar AST">
+                <img src="./assets/run.png" alt="Interpretar">
+            </button>
+
+            <button type="button" class="icon-btn" id="executarBtn" title="Executar código Portugol">
+                <img src="./assets/play.png" alt="Executar">
+            </button>
+
+            <!-- Separador -->
+            <div class="toolbar-divider" aria-hidden="true"></div>
+
+            <!-- Grupo: Linguagens de transpilação -->
+            <span class="toolbar-group-label">Code</span>
+
+            <button type="button" class="icon-btn" id="transpilarPythonBtn" title="Converter para Python" data-language="python">
+                <img src="./assets/python.png" alt="Python">
+            </button>
+
+            <button type="button" class="icon-btn" id="transpilarBtn" title="Converter para JavaScript" data-language="javascript">
+                <img src="./assets/js.png" alt="JavaScript">
+            </button>
+
+            <button type="button" class="icon-btn" id="transpilarCBtn" title="Converter para C" data-language="c">
+                <img src="./assets/letter-c.png" alt="C">
+            </button>
+
+            <button type="button" class="icon-btn" id="transpilarRubyBtn" title="Converter para Ruby" data-language="ruby">
+                <img src="./assets/ruby.png" alt="Ruby">
+            </button>
+
+            <button type="button" class="icon-btn" id="transpilarJavaBtn" title="Converter para Java" data-language="java">
+                <img src="./assets/java.png" alt="Java">
+            </button>
+
+            <!-- Separador -->
+            <div class="toolbar-divider" aria-hidden="true"></div>
+
+            <!-- Limpar terminal -->
+            <button type="button" class="icon-btn" id="limparConsoleBtn" title="Limpar terminal" style="font-size:18px; color:#9fa7df;">⌫</button>
+
+        </aside>
+
+        <section class="workspace">
+            <!-- Nível 1: editores lado a lado -->
+            <div class="editor-grid">
+                <!-- Editor Portugol -->
+                <section class="editor-column">
+                    <section class="panel">
+                        <div class="panel-header">Portugol</div>
+                        <textarea id="codigoPortugol" class="editor-surface" spellcheck="false">
+variaveis
+  a, b: inteiro;
+inicio
+  a <- 10;
+  b <- a + 5;
+  escrever b;
+fim;</textarea>
+                    </section>
+                </section>
+
+                <!-- Editor da linguagem convertida (visível apenas quando há transpilação) -->
+                <section id="outputPanel" class="panel output-panel output-shell" aria-live="polite">
+                    <div id="outputPanelTitle" class="panel-header">Saída</div>
+                    <textarea id="outputCodeEditor" class="output-surface" spellcheck="false">// O resultado aparecerá aqui...</textarea>
+                    <pre id="displayOutput" class="hidden-output"></pre>
+
+                    <pre id="saida" class="hidden-output"></pre>
+                    <pre id="saidaCodigoJS" class="hidden-output"></pre>
+                    <pre id="saidaCodigoPython" class="hidden-output"></pre>
+                    <pre id="saidaCodigoC" class="hidden-output"></pre>
+                    <pre id="saidaCodigoJava" class="hidden-output"></pre>
+                </section>
+            </div>
+
+            <!-- Nível 1: Terminal global — SEMPRE abaixo dos editores, 100% largura -->
+            <section class="terminal-shell">
+                <div class="terminal-header">Terminal de Execução</div>
+                <div id="saidaConsole" aria-live="polite"></div>
+            </section>
+        </section>
+    </main>
+
+    <footer class="container-fluid p-4">
+        <img src="https://portugol.sourceforge.io/assets/images/logo-branco.png" alt="Logo Branco" width="94" class="mb-2">
+        <p class="mb-1"><em>Copyright &copy; 2006-2023</em> Projeto <strong>Mapler</strong>.</p>
+        <p class="mb-0">Site desenvolvido por <strong>Marcus Christian</strong> e <strong>Elias Lima</strong>.</p>
+    </footer>
+
+    <script src="https://portugol.sourceforge.io/assets/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/pascal/pascal.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/ruby/ruby.min.js"></script>
+    <script type="module" src="./main.js"></script>
+</body>
+</html>
