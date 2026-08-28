@@ -172,7 +172,11 @@ function initializeEditor() {
     indentUnit: 2,
     tabSize: 2,
     lineWrapping: true,
-    scrollbarStyle: 'native'
+    scrollbarStyle: 'native',
+    // Etapa 1 (melhorias de editor, risco mínimo): addons oficiais do
+    // CodeMirror 5.65.16, carregados em novoDeing.html.
+    matchBrackets: true,
+    autoCloseBrackets: true
   });
 
   // Correção B6: qualquer edição no código após a AST já ter sido
