@@ -336,6 +336,34 @@
             border-right: 1px solid #32396a;
         }
 
+        /* Padronização visual (upgrade de baixo risco, pré-defesa): o editor
+           de código transpilado deve ter o MESMO fundo/gutter/borda/números
+           de linha do editor Portugol, em qualquer linguagem selecionada.
+           Estas regras usam especificidade maior (.CodeMirror.CodeMirror)
+           só para vencer as regras baseadas em var(--lang-panel)/
+           var(--lang-gutter) acima, sem remover ou reescrever nada
+           existente. Não tocam em color/foreground de texto nem em nenhuma
+           classe de token (.cm-keyword, .cm-string, .cm-number,
+           .cm-comment, .cm-operator, .cm-variable, .cm-def, etc.) — o
+           destaque de sintaxe de cada linguagem continua intocado.
+           Valores idênticos aos já usados pelo editor Portugol (ver
+           .CodeMirror-gutters e .CodeMirror-linenumber acima).
+           --lang-panel/--lang-gutter e os blocos body.lang-theme-* abaixo
+           continuam existindo e em uso (--lang-accent no destaque dos
+           ícones de linguagem na barra de ferramentas). */
+        .output-shell .CodeMirror.CodeMirror {
+            background: #212121;
+        }
+
+        .output-shell .CodeMirror-gutters.CodeMirror-gutters {
+            background: #111728;
+            border-right: 1px solid #2f345c;
+        }
+
+        .output-shell .CodeMirror-linenumber.CodeMirror-linenumber {
+            color: #545454;
+        }
+
         body.lang-theme-python {
             --lang-accent: #ffd43b;
             --lang-panel: #162136;
